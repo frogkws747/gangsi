@@ -27,6 +27,9 @@
   var elDiffDesc = document.getElementById("diff-desc");
   var elVillageReturn = document.getElementById("btn-village-return");
 
+  // v6: 부적 배경 등급(1·2·3) — namespace에 없으므로 여기서 기본값을 만든다
+  if (!state.bgTier) state.bgTier = 1;
+
   var currentSong = window.Moshan.data.songs[state.songId];
   var currentChart = currentSong.buildChart(state.difficulty);
   var strokeStates = {};
@@ -59,6 +62,20 @@
         targetProg: defaultStatus ? 1 : 0
       };
     }
+  }
+
+  // 성공한 획 비율(0~1) — 부적 아트워크 진행도 공개에 쓴다
+  function getArtProgress() {
+    var total = 0;
+    var hit = 0;
+    for (var i = 0; i < currentChart.notes.length; i++) {
+      var segs = currentChart.notes[i].segments;
+      for (var s = 0; s < segs.length; s++) {
+        total++;
+        if (segs[s].hit) hit++;
+      }
+    }
+    return total ? hit / total : 0;
   }
 
   function updateStrokeProgress(strokeId, status, targetProg) {
@@ -346,7 +363,10 @@
           activeNote: getActiveNote(),
           strokeStates: strokeStates,
           skin: skin,
-          chargeRatio: 0
+          chargeRatio: 0,
+          bgTier: state.bgTier,
+          difficulty: state.difficulty,
+          artProgress: getArtProgress()
         });
       }
     } else if (state.phase === "reveal") {
@@ -358,7 +378,10 @@
           songId: state.songId,
           strokeStates: strokeStates,
           skin: skin,
-          chargeRatio: 0
+          chargeRatio: 0,
+          bgTier: state.bgTier,
+          difficulty: state.difficulty,
+          artProgress: 1
         });
       } else {
         talismanRenderer.render(ctx, dt, {
@@ -367,7 +390,10 @@
           songId: state.songId,
           strokeStates: strokeStates,
           skin: skin,
-          chargeRatio: 0
+          chargeRatio: 0,
+          bgTier: state.bgTier,
+          difficulty: state.difficulty,
+          artProgress: 1
         });
       }
     } else if (state.phase === "charge") {
@@ -385,7 +411,10 @@
           songId: state.songId,
           strokeStates: strokeStates,
           skin: skin,
-          chargeRatio: cr
+          chargeRatio: cr,
+          bgTier: state.bgTier,
+          difficulty: state.difficulty,
+          artProgress: 1
         });
       }
     } else if (state.phase === "launch") {
@@ -399,7 +428,10 @@
           songId: state.songId,
           strokeStates: strokeStates,
           skin: skin,
-          chargeRatio: 1
+          chargeRatio: 1,
+          bgTier: state.bgTier,
+          difficulty: state.difficulty,
+          artProgress: 1
         });
       }
     } else if (state.phase === "stage") {
@@ -426,7 +458,10 @@
         songId: state.songId,
         strokeStates: null,
         skin: skin,
-        chargeRatio: 0
+        chargeRatio: 0,
+        bgTier: state.bgTier,
+        difficulty: state.difficulty,
+        artProgress: 1
       });
     }
 
@@ -456,7 +491,28 @@
     state.difficulty = val;
     currentChart = currentSong.buildChart(val);
     elDiffDesc.textContent = cfg.DIFF_INFO[val].desc;
+    talismanRenderer.preload(state.bgTier, val);
   });
+
+  // v6: 부적 배경 등급 전환 (1: 고문서 한지 · 2: 태극 금황 · 3: 금박 용·연화)
+  var btnTierCycle = document.getElementById("btn-tier-cycle");
+
+  function applyTier(val) {
+    var t = Number(val);
+    if (!(t >= 1 && t <= 3)) t = 1;
+    state.bgTier = t;
+    if (btnTierCycle) btnTierCycle.textContent = "부적 " + t;
+    setChipActive("tier-buttons", "data-tier", String(t));
+    talismanRenderer.preload(t, state.difficulty);
+  }
+
+  bindChipGroup("tier-buttons", "data-tier", applyTier);
+
+  if (btnTierCycle) {
+    btnTierCycle.addEventListener("click", function () {
+      applyTier((state.bgTier % 3) + 1);
+    });
+  }
 
   bindChipGroup("skin-buttons", "data-skin", function (val) {
     state.skinId = val;

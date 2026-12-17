@@ -524,3 +524,25 @@ html, body {
   70% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
+
+/* v6: 부적 등급(배경 3종) 즉석 전환 — 플레이 중에도 바로 테스트 */
+.tier-cycle {
+  position: absolute;
+  left: 12px;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 62px);
+  z-index: 25;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 220, 120, 0.45);
+  background: rgba(18, 12, 22, 0.72);
+  color: #ffe9a8;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  backdrop-filter: blur(4px);
+}
+
+.tier-cycle:active {
+  background: linear-gradient(180deg, #f7d560, #dda322);
+  color: #1e160d;
+}

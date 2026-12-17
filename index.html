@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>모산파 간시장 — 부적 리듬 + 모산리 마을 v3 (모듈형)</title>
-  <link rel="stylesheet" href="./css/style.css?v=5" />
+  <link rel="stylesheet" href="./css/style.css?v=6" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -29,6 +29,7 @@
       <canvas id="game-canvas" width="540" height="960"></canvas>
       <div id="judge-pop" class="judge-pop hidden"></div>
       <div id="phase-banner" class="phase-banner hidden"></div>
+      <button id="btn-tier-cycle" class="tier-cycle" type="button" aria-label="부적 등급 전환">부적 1</button>
     </main>
 
     <section id="title-screen" class="overlay-screen">
@@ -63,6 +64,16 @@
             <button type="button" class="chip" data-skin="thunder">청뢰</button>
             <button type="button" class="chip" data-skin="gold">금분</button>
           </div>
+        </div>
+
+        <div class="selector-group">
+          <label class="group-label">부적 등급 (배경 3종 · 진행도 공개)</label>
+          <div id="tier-buttons" class="chip-row">
+            <button type="button" class="chip active" data-tier="1">부적 1</button>
+            <button type="button" class="chip" data-tier="2">부적 2</button>
+            <button type="button" class="chip" data-tier="3">부적 3</button>
+          </div>
+          <p class="diff-desc">1 고문서 한지 · 2 태극 금황 · 3 금박 용. 게임 화면 왼쪽 아래 [부적 N] 버튼으로도 바로 바뀝니다</p>
         </div>
 
         <div class="selector-group sync-row">
@@ -123,16 +134,16 @@
   </div>
 
   <!-- file:// 더블클릭 실행 호환을 위해 ES 모듈 대신 순서 보장 클래식 스크립트 사용 -->
-  <script src="./js/namespace.js?v=5" defer></script>
-  <script src="./js/config.js?v=5" defer></script>
-  <script src="./js/data/brush_art.js?v=5" defer></script>
-  <script src="./js/data/songs.js?v=5" defer></script>
-  <script src="./js/data/mosan_village_map.js?v=5" defer></script>
-  <script src="./js/engine/audio.js?v=5" defer></script>
-  <script src="./js/engine/input.js?v=5" defer></script>
-  <script src="./js/engine/talisman_renderer.js?v=5" defer></script>
-  <script src="./js/engine/stage_renderer.js?v=5" defer></script>
-  <script src="./js/engine/map_renderer.js?v=5" defer></script>
-  <script src="./js/app.js?v=5" defer></script>
+  <script src="./js/namespace.js?v=6" defer></script>
+  <script src="./js/config.js?v=6" defer></script>
+  <script src="./js/data/brush_art.js?v=6" defer></script>
+  <script src="./js/data/songs.js?v=6" defer></script>
+  <script src="./js/data/mosan_village_map.js?v=6" defer></script>
+  <script src="./js/engine/audio.js?v=6" defer></script>
+  <script src="./js/engine/input.js?v=6" defer></script>
+  <script src="./js/engine/talisman_renderer.js?v=6" defer></script>
+  <script src="./js/engine/stage_renderer.js?v=6" defer></script>
+  <script src="./js/engine/map_renderer.js?v=6" defer></script>
+  <script src="./js/app.js?v=6" defer></script>
 </body>
 </html>

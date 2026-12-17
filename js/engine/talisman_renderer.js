@@ -42,6 +42,137 @@
     ctx.restore();
   }
 
+  // ── v6: 부적 등급별 배경 3종 & 난이도별 돼지 아트워크 (multiply + 진행도 공개) ──
+  // 테두리 장식을 침범하지 않도록 그림판은 중앙 여백(좌우 14%·상하 12%) 안쪽에만 놓는다.
+  var BOARD = { x: 0.14, y: 0.12, w: 0.72, h: 0.76 };
+  var BG_SRC = ["./assets/ui/talisman_bg_1.png", "./assets/ui/talisman_bg_2.png", "./assets/ui/talisman_bg_3.png"];
+  var ART_SRC = { easy: "./assets/art/pig_easy.png", normal: "./assets/art/pig_normal.png", hard: "./assets/art/pig_hard.png" };
+  var bgImgs = [null, null, null];
+  var artImgs = { easy: null, normal: null, hard: null };
+  var revealSmooth = 0;
+  var revealInit = false;
+  var lastPhase = "";
+
+  function isReady(img) {
+    return !!img && img.complete && img.naturalWidth > 0;
+  }
+
+  function loadBg(idx) {
+    if (idx < 0 || idx > 2 || bgImgs[idx]) return;
+    var im = new Image();
+    im.decoding = "async";
+    im.src = BG_SRC[idx];
+    bgImgs[idx] = im;
+  }
+
+  function loadArt(key) {
+    if (!ART_SRC[key] || artImgs[key]) return;
+    var im = new Image();
+    im.decoding = "async";
+    im.src = ART_SRC[key];
+    artImgs[key] = im;
+  }
+
+  function preloadRest() {
+    for (var i = 0; i < 3; i++) loadBg(i);
+    for (var k in ART_SRC) {
+      if (Object.prototype.hasOwnProperty.call(ART_SRC, k)) loadArt(k);
+    }
+  }
+
+  // 돼지 곡 + 해당 난이도 이미지가 준비됐을 때만 사진 아트를 쓴다(다른 곡은 벡터 폴백)
+  function artFor(songId, difficulty) {
+    if (songId !== "pig") return null;
+    var img = artImgs[difficulty];
+    return isReady(img) ? img : null;
+  }
+
+  function bgTierOf(view) {
+    var t = view.bgTier | 0;
+    if (t < 1) t = 1;
+    if (t > 3) t = 3;
+    return t;
+  }
+
+  // 9:16 그림을 주어진 사각형 안에 비율 유지로 꽉 차게 맞춘다(잘림 없음)
+  function fitInside(x, y, w, h, aspect) {
+    var fw = w;
+    var fh = w / aspect;
+    if (fh > h) {
+      fh = h;
+      fw = h * aspect;
+    }
+    return { x: x + (w - fw) * 0.5, y: y + (h - fh) * 0.5, w: fw, h: fh };
+  }
+
+  // 배경 이미지(등급별) → 없으면 기존 절차적 한지로 자동 폴백
+  function drawPaper(ctx, x, y, w, h, skin, tier) {
+    var img = bgImgs[tier - 1];
+    if (isReady(img)) {
+      ctx.drawImage(img, x, y, w, h);
+      return true;
+    }
+    drawHanjiPaper(ctx, x, y, w, h, skin);
+    return false;
+  }
+
+  // multiply 블렌딩: 흰 배경은 종이 그대로, 먹물·주사 붓터치만 스며든다
+  function drawArtMultiply(ctx, r, img, alpha) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+
+  // 성공한 획 비율만큼 위→아래로 열리는 공개 마스크 (경계는 부드럽게)
+  function drawArtReveal(ctx, r, img, progress, fullAlpha) {
+    var p = utils.clamp(progress, 0, 1);
+    if (p <= 0.001) return;
+    var cut = r.h * p;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, cut);
+    ctx.clip();
+    drawArtMultiply(ctx, r, img, fullAlpha);
+    ctx.restore();
+    if (p >= 0.999) return;
+
+    var band = Math.min(r.h - cut, r.h * 0.08);
+    var steps = 5;
+    for (var i = 1; i <= steps; i++) {
+      var y0 = cut + (band * (i - 1)) / steps;
+      var hh = band / steps;
+      var a = fullAlpha > 0.2 ? 0.2 + (fullAlpha - 0.2) * (1 - i / (steps + 0.8)) : fullAlpha * (1 - i / (steps + 0.8));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(r.x, r.y + y0, r.w, hh);
+      ctx.clip();
+      drawArtMultiply(ctx, r, img, a);
+      ctx.restore();
+    }
+  }
+
+  function smoothReveal(target, dt) {
+    if (!revealInit || target < revealSmooth) {
+      revealSmooth = target;
+      revealInit = true;
+    } else {
+      revealSmooth += (target - revealSmooth) * Math.min(1, dt * 5);
+    }
+    return revealSmooth;
+  }
+
+  // 부적 종이 한 장(배경 + 완성 아트워크). 이미지 아트를 못 쓰면 false → 벡터 폴백
+  function drawTalismanSheet(ctx, x, y, w, h, skin, tier, songId, difficulty, artAlpha) {
+    drawPaper(ctx, x, y, w, h, skin, tier);
+    var img = artFor(songId, difficulty);
+    if (!isReady(img)) return false;
+    var r = fitInside(x + w * 0.10, y + h * 0.10, w * 0.80, h * 0.80, 9 / 16);
+    drawArtMultiply(ctx, r, img, artAlpha);
+    return true;
+  }
+
   function buildGuideNodes(note, cx, cy) {
     var cfg = window.Moshan.config;
     var segs = note.segments;
@@ -366,42 +497,71 @@
     burst: function (x, y, skin, count) {
       spawnParticles(x, y, skin, count || 18, 220);
     },
+    // 등급/난이도를 바꿀 때 해당 에셋만 즉시 받아 둔다 (없으면 기존 벡터 폴백)
+    preload: function (tier, difficulty) {
+      loadBg((tier | 0) - 1);
+      loadArt(difficulty);
+    },
+    getAssetInfo: function () {
+      return {
+        bg: [0, 1, 2].map(function (i) { return isReady(bgImgs[i]); }),
+        art: { easy: isReady(artImgs.easy), normal: isReady(artImgs.normal), hard: isReady(artImgs.hard) }
+      };
+    },
     render: function (ctx, dt, view) {
       var W = window.Moshan.config.LOGICAL_WIDTH;
       var H = window.Moshan.config.LOGICAL_HEIGHT;
       var skin = view.skin;
       var phase = view.phase;
+      var tier = bgTierOf(view);
+
+      if (phase !== lastPhase) {
+        lastPhase = phase;
+        if (phase === "playing") {
+          revealSmooth = 0;
+          revealInit = false;
+        }
+      }
 
       ctx.fillStyle = "#16101c";
       ctx.fillRect(0, 0, W, H);
 
       if (phase === "playing") {
-        drawHanjiPaper(ctx, 0, 0, W, H, skin);
+        drawPaper(ctx, 0, 0, W, H, skin, tier);
 
-        var targetCell = view.activeNote ? view.activeNote.cell : 0;
-        var tCol = targetCell % 2;
-        var tRow = Math.floor(targetCell / 2);
-        var lerpK = Math.min(1, dt * 10);
-        camCol = utils.lerp(camCol, tCol, lerpK);
-        camRow = utils.lerp(camRow, tRow, lerpK);
+        var artImg = artFor(view.songId, view.difficulty);
+        if (isReady(artImg)) {
+          // 난이도별 돼지 아트: 아주 흐린 밑그림 → 성공 비율만큼 위에서부터 선명하게
+          var br = fitInside(W * BOARD.x, H * BOARD.y, W * BOARD.w, H * BOARD.h, 9 / 16);
+          drawArtMultiply(ctx, br, artImg, 0.1);
+          drawArtReveal(ctx, br, artImg, smoothReveal(view.artProgress || 0, dt), 0.96);
+        } else {
+          // 이미지 미로드/다른 곡 → 기존 확대 4칸 벡터 붓획
+          var targetCell = view.activeNote ? view.activeNote.cell : 0;
+          var tCol = targetCell % 2;
+          var tRow = Math.floor(targetCell / 2);
+          var lerpK = Math.min(1, dt * 10);
+          camCol = utils.lerp(camCol, tCol, lerpK);
+          camRow = utils.lerp(camRow, tRow, lerpK);
 
-        var zoomW = W * 1.56;
-        var zoomH = H * 1.56;
-        var offX = -camCol * (zoomW - W);
-        var offY = -camRow * (zoomH - H);
-        ctx.save();
-        ctx.translate(offX, offY);
-        window.Moshan.data.brushArt.drawLiveStrokes(ctx, view.songId, zoomW, zoomH, skin, view.strokeStates);
-        ctx.restore();
+          var zoomW = W * 1.56;
+          var zoomH = H * 1.56;
+          var offX = -camCol * (zoomW - W);
+          var offY = -camRow * (zoomH - H);
+          ctx.save();
+          ctx.translate(offX, offY);
+          window.Moshan.data.brushArt.drawLiveStrokes(ctx, view.songId, zoomW, zoomH, skin, view.strokeStates);
+          ctx.restore();
 
-        ctx.save();
-        var ix = W - 64;
-        var iy = 92;
-        for (var ci = 0; ci < 4; ci++) {
-          ctx.fillStyle = ci === targetCell ? "#c52a24" : "rgba(30,22,16,0.22)";
-          ctx.fillRect(ix + (ci % 2) * 20, iy + Math.floor(ci / 2) * 24, 16, 20);
+          ctx.save();
+          var ix = W - 64;
+          var iy = 92;
+          for (var ci = 0; ci < 4; ci++) {
+            ctx.fillStyle = ci === targetCell ? "#c52a24" : "rgba(30,22,16,0.22)";
+            ctx.fillRect(ix + (ci % 2) * 20, iy + Math.floor(ci / 2) * 24, 16, 20);
+          }
+          ctx.restore();
         }
-        ctx.restore();
 
         drawGuide(ctx, W, H, view.activeNote, view.songTime, skin);
         drawTrail(ctx, window.Moshan.engine.input.getTrail(), skin);
@@ -427,25 +587,29 @@
         ctx.rotate(rot);
         ctx.scale(zoomScale * launchScale, zoomScale * launchScale);
 
-        var pw = W * 0.92;
-        var ph = H * 0.86;
+        // 부적 종이도 9:16 원본 비율 유지 (배경 이미지의 태극·연화문이 찌그러지지 않게)
+        var pw = W * 0.88;
+        var ph = H * 0.88;
+        var artAlpha = phase === "reveal" ? 0.96 * utils.clamp(view.phaseTime / 0.3, 0, 1) : 0.96;
         ctx.shadowColor = skin.glowColor;
         ctx.shadowBlur = phase === "charge" ? 28 + view.chargeRatio * 34 : 18;
-        drawHanjiPaper(ctx, -pw / 2, -ph / 2, pw, ph, skin);
+        var usedArt = drawTalismanSheet(ctx, -pw / 2, -ph / 2, pw, ph, skin, tier, view.songId, view.difficulty, artAlpha);
         ctx.shadowBlur = 0;
 
-        ctx.save();
-        ctx.translate(-pw / 2, -ph / 2);
-        window.Moshan.data.brushArt.drawTalismanArt(
-          ctx,
-          view.songId,
-          pw,
-          ph,
-          skin,
-          phase === "reveal" ? rProg : 1,
-          view.strokeStates || null
-        );
-        ctx.restore();
+        if (!usedArt) {
+          ctx.save();
+          ctx.translate(-pw / 2, -ph / 2);
+          window.Moshan.data.brushArt.drawTalismanArt(
+            ctx,
+            view.songId,
+            pw,
+            ph,
+            skin,
+            phase === "reveal" ? rProg : 1,
+            view.strokeStates || null
+          );
+          ctx.restore();
+        }
         ctx.restore();
 
         if (phase === "charge") {
@@ -464,4 +628,13 @@
       updateAndDrawParticles(ctx, dt);
     }
   };
+
+  // 첫 화면에 필요한 배경 1번 + 기본 난이도(normal) 아트를 먼저, 나머지는 로드 후에
+  loadBg(0);
+  loadArt("normal");
+  if (document.readyState === "complete") {
+    window.setTimeout(preloadRest, 400);
+  } else {
+    window.addEventListener("load", function () { window.setTimeout(preloadRest, 400); });
+  }
 })();
