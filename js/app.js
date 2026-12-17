@@ -8,6 +8,7 @@
   var input = window.Moshan.engine.input;
   var talismanRenderer = window.Moshan.engine.talismanRenderer;
   var stageRenderer = window.Moshan.engine.stageRenderer;
+  var mapRenderer = window.Moshan.engine.mapRenderer;
 
   var canvas = document.getElementById("game-canvas");
   var ctx = canvas.getContext("2d");
@@ -24,6 +25,7 @@
   var elResultBar = document.getElementById("result-bar");
   var elResultSummary = document.getElementById("result-summary");
   var elDiffDesc = document.getElementById("diff-desc");
+  var elVillageReturn = document.getElementById("btn-village-return");
 
   var currentSong = window.Moshan.data.songs[state.songId];
   var currentChart = currentSong.buildChart(state.difficulty);
@@ -85,12 +87,15 @@
   function setPhase(nextPhase) {
     state.phase = nextPhase;
     phaseTime = 0;
+    if (mapRenderer) mapRenderer.show(nextPhase === "village");
 
     if (nextPhase === "title") {
       audio.stopSong();
+      rivalFromVillage = false;
       elTitle.classList.remove("hidden");
       elHud.classList.add("hidden");
       elResultBar.classList.add("hidden");
+      elVillageReturn.classList.add("hidden");
       showBanner("");
     } else if (nextPhase === "playing") {
       elTitle.classList.add("hidden");
@@ -117,6 +122,14 @@
         "PERFECT " + state.perfectCount + " / GOOD " + state.goodCount + " / MISS " + state.missCount +
         "<br/>강시 <strong>" + stageJiangshiCount + "마리</strong> 부착 · 춤 합류 <strong>" + stageAwakeCount + "마리</strong>";
       elResultBar.classList.remove("hidden");
+      elVillageReturn.classList.toggle("hidden", !rivalFromVillage);
+    } else if (nextPhase === "village") {
+      audio.stopSong();
+      elTitle.classList.add("hidden");
+      elHud.classList.add("hidden");
+      elResultBar.classList.add("hidden");
+      elVillageReturn.classList.add("hidden");
+      showBanner("");
     } else if (nextPhase === "fail") {
       audio.stopSong();
       audio.playFailLaugh();
@@ -126,6 +139,7 @@
       elResultSummary.innerHTML =
         "<strong>미수거!</strong> 야근 일지에 등록되었습니다. (연속 실패 " + state.failStreak + "회)";
       elResultBar.classList.remove("hidden");
+      elVillageReturn.classList.toggle("hidden", !rivalFromVillage);
     }
   }
 
@@ -401,6 +415,8 @@
         phaseTime: phaseTime,
         failStreak: state.failStreak
       });
+    } else if (state.phase === "village") {
+      mapRenderer.render(ctx, dt);
     } else {
       talismanRenderer.render(ctx, dt, {
         phase: "reveal",
@@ -546,6 +562,45 @@
   }
 
   refreshLocalAudioInfo();
+
+  // ── 3단계: 모산리 마을(방식 A) ↔ 라이벌 1대1 튜토리얼 연결 ──
+  var villageReady = false;
+  var rivalFromVillage = false;
+
+  function setChipActive(containerId, dataAttr, value) {
+    document.getElementById(containerId).querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute(dataAttr) === value);
+    });
+  }
+
+  function openVillage() {
+    if (!villageReady && mapRenderer && window.Moshan.data.maps.mosanVillage) {
+      mapRenderer.init(window.Moshan.data.maps.mosanVillage, {
+        onExit: function () { setPhase("title"); },
+        onRivalAccept: startRivalBattle
+      });
+      villageReady = true;
+    }
+    rivalFromVillage = false;
+    setPhase("village");
+  }
+
+  function startRivalBattle() {
+    state.difficulty = "easy";
+    setChipActive("diff-buttons", "data-diff", "easy");
+    elDiffDesc.textContent = cfg.DIFF_INFO.easy.desc;
+    rivalFromVillage = true;
+    startGame();
+  }
+
+  document.getElementById("btn-village").addEventListener("click", openVillage);
+
+  elVillageReturn.addEventListener("click", function () {
+    var won = state.phase === "stage";
+    rivalFromVillage = false;
+    if (mapRenderer) mapRenderer.finishRival(won ? "win" : "lose");
+    setPhase("village");
+  });
 
   input.bind(canvas, {
     getExpectedSegment: function () {

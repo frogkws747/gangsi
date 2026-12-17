@@ -374,3 +374,153 @@ html, body {
   grid-template-columns: 1.3fr 1fr;
   gap: 8px;
 }
+
+#btn-village-return {
+  grid-column: 1 / -1;
+}
+
+.btn-village {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1b2a16;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #b9e08a, #6faa4a);
+  box-shadow: 0 4px 0 #3f6b26;
+  cursor: pointer;
+}
+
+.btn-village:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #3f6b26;
+}
+
+/* ── 3단계: 모산리 마을 UI ── */
+.village-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.v-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(16, 10, 22, 0.74);
+  color: #f7f0dd;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(4px);
+}
+
+#village-exit { left: 10px; }
+
+#village-grid {
+  right: 10px;
+  font-size: 11px;
+  padding: 7px 10px;
+  color: #cfe6c4;
+}
+
+#village-grid.on {
+  background: linear-gradient(180deg, #ffd45e, #d99b1c);
+  border-color: #ffe999;
+  color: #231a08;
+}
+
+.v-toast {
+  position: absolute;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(100% - 36px);
+  max-width: 430px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(14, 10, 20, 0.9);
+  border: 1px solid rgba(255, 212, 87, 0.5);
+  color: #ffeaa6;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.v-dialog {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(20, 12, 24, 0.95);
+  border: 1.5px solid rgba(255, 90, 80, 0.55);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+.v-dialog-name {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ff8f83;
+}
+
+.v-dialog-text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fff3d9;
+}
+
+.v-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.v-dialog-actions .btn-primary,
+.v-dialog-actions .btn-secondary {
+  width: 100%;
+  padding: 11px;
+  font-size: 13px;
+}
+
+.v-secret {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: radial-gradient(circle, #ffe27a, #d69a1c);
+  color: #2a1b06;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 0 44px rgba(255, 214, 90, 0.8);
+  animation: secret-pop 0.42s ease-out;
+}
+
+.v-secret span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #5a3c05;
+}
+
+@keyframes secret-pop {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  70% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}

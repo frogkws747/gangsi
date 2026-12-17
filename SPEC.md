@@ -1,4 +1,4 @@
-# 모산파 간시장 — 부적 리듬 검증판 모듈 명세서 (SPEC.md · v2)
+# 모산파 간시장 — 부적 리듬 + 모산리 마을 모듈 명세서 (SPEC.md · v3)
 
 이 문서는 **여러 AI(Gemini / ChatGPT / Claude 등)와 한 파일씩 나눠 협업**할 때 서로 코드나 기획을 깨뜨리지 않도록 지켜야 하는 단일 기준서입니다.
 
@@ -25,6 +25,7 @@
 - `Moshan.engine.input.bind(canvas, { getExpectedSegment, onSegmentInput, onHoldRelease, onChargeProgress, onFlickLaunch, onTapSkip })`
 - `Moshan.engine.talismanRenderer.render(ctx, dt, view)`, `burst(x, y, skin, count)`
 - `Moshan.engine.stageRenderer.renderStage(ctx, view)`, `renderFail(ctx, view)`
+- `Moshan.engine.mapRenderer` — 4장 참조 (3단계에서 추가)
 
 ## 3. 2단계 추가: 실제 AI 음원 로더 · beatTimes 채보 (v2.1)
 
@@ -76,4 +77,43 @@ pig: {
 - 타이틀 `.quick-test`의 `#btn-test-audio` → `#local-audio-input`(파일 선택) → `loadCustomAudioFile`. `#btn-clear-audio`는 임시 음원 삭제. 상태는 `#local-audio-name`에 표시.
 
 ### 3-4. 캐시 갱신
-- `index.html`의 로컬 CSS/JS 경로는 전부 `?v=1` 쿼리를 답니다. 파일을 고칠 때 이 숫자를 함께 올려야 GitHub Pages·모바일 브라우저 캐시가 갱신됩니다.
+- `index.html`의 로컬 CSS/JS 경로는 전부 `?v=2` 쿼리를 답니다. 파일을 고칠 때 이 숫자를 함께 올려야 GitHub Pages·모바일 브라우저 캐시가 갱신됩니다. (1단계·2단계는 `?v=1`이었고 3단계에서 일괄 2로 올렸습니다.)
+
+## 4. 3단계 추가: 모산리 시작 마을 도트 맵 (방식 A)
+
+### 4-1. 맵 데이터 (`js/data/mosan_village_map.js` → `window.Moshan.data.maps.mosanVillage`)
+| 필드 | 값 | 설명 |
+| --- | --- | --- |
+| `width` / `height` | `1530` / `2720` | 원본 픽셀 크기. `cols`·`rows` = `18`·`32`, `tileSize` = `85` |
+| `method` | `"A_SINGLE_BASE_PLUS_OVERLAY"` | 통짜 베이스 1장 + 동일 좌표 0px 오버레이 |
+| `assets.baseImage` | `./assets/maps/mosan_village_base.webp` | 1순위. 실패하면 `baseFallbackPng`(`.png`) 재시도 |
+| `assets.overlayImage` | `./assets/maps/mosan_village_overlay.webp` | 1순위. 실패하면 `overlayFallbackPng`(`.png`) 재시도 |
+| `tileLegend` | `0` walkable · `1` blocked · `2` easter_egg_grass · `3` river_water · `4` portal_or_door | `collisionGrid` 문자 해석 기준 |
+| `collisionGrid` | `string[32]`, 각 18자 | **`1`·`3`만 차단**, `0`·`2`·`4`는 통과 |
+| `spawns.player` | col 6, row 15 | 김기럭 시작 지점(출장소 문 앞) |
+| `spawns.starterJiangshi` | col 7, row 15 | 김기럭 바로 뒤 1칸을 깡총 따라오는 스타터 강시 |
+| `spawns.tutorialRival` | col 9, row 15 · `triggerCols [7,8]` · `triggerRows [14,15,16]` | 라이벌 도사 + 1대1 튜토리얼 감지 구역 |
+| `portals` | 출장소·24시·전당포·철물점·밤산 입구 | `tiles`(col,row) 도달/탭 시 안내 토스트 |
+| `npcs` | 동네 아주머니·모산리 어르신·편의점 단골 | 1칸 이내 접근/탭 시 안내 토스트 |
+| `easterEggs` | `mosan_golden_grass` col 12, row 24 | 진입 시에만 `비밀 발견!`, 그 전에는 지도·UI 어디에도 표시 없음 |
+| `riverRipples` | 30개 `{x, y, phase}` | 강물·개울 도트 반짝임 좌표(정류장 지붕 오좌표 2개는 제거됨) |
+
+### 4-2. 렌더러 계약 (`js/engine/map_renderer.js` → `window.Moshan.engine.mapRenderer`)
+- `init(mapData, hooks)` — 최초 1회. `hooks = { onExit, onRivalAccept, onSecret }`. 호출 후 에셋 로드 시작, DOM 바인딩 완료(중복 호출 무시).
+- `render(ctx, dt)` — 프레임 갱신·렌더 일괄 수행. `setPhase("village")` 동안 app.js `tick()`이 매 프레임 호출.
+- `show(visible)` — 마을 UI(처음으로·격자·토스트·대사창) 표시/숨김. 진입 시 카메라 즉시 스냅.
+- `reset()` — 플레이어·강시·라이벌·NPC·트레일·비밀상태 초기화.
+- `finishRival("win"|"lose")` — 라이벌전 결과 반영(승리 시 `rivalCleared`, 패배 시 1칸 후퇴 + 재진입 전까지 재트리거 없음).
+- `toggleGrid()` → `boolean` — DEV 격자 토글(기본 OFF). 차단 `1` 빨강 / `3` 파랑 반투명 + 플레이어 칸만 표시(비밀 칸은 표시하지 않음).
+- `getInfo()` — 검증용 상태 스냅샷: `col/row/px/py/facing/moving/follower/camX/camY/baseLoaded/overlayLoaded/baseFail/overlayFail/gridOn/dialogOpen/rivalAlert/rivalCleared/secretFound/trailLen/pathLen`.
+- 내부 규칙(공개 계약 아님): `STEP_SEC = 0.26`(1칸 이동), 탭 목적지 BFS(막힌 칸 탭 시 3×3 안의 걸을 수 있는 칸으로 보정), 드래그는 34px 임계·이동 합 26px 미만이면 탭으로 판정, 키보드 방향키·WASD는 `REPEAT_SEC = 0.2` 간격 반복.
+
+### 4-3. 앱 계층 연결 (`js/app.js`)
+- 타이틀 `#btn-village` → `openVillage()` → `setPhase("village")`. 기존 `[▶ 부적 그리기 시작]`과 즉시 테스트 3종·로컬 음원 테스트 UI는 그대로 유지.
+- 라이벌 대사창 `[지금 붙기]` → `startRivalBattle()`: `state.difficulty = "easy"` 강제 후 기존 `startGame()` → 부적 리듬 `playing` 진입.
+- 결과 바(`stage`/`fail`)에서 라이벌전이면 `#btn-village-return`이 나타나고, 누르면 `finishRival(승/패)` 후 `setPhase("village")`로 복귀. 타이틀에서 시작한 일반 플레이는 기존과 완전히 동일.
+
+### 4-4. 금지·규칙
+- 순수 HTML5 Canvas 2D + Vanilla JS만 사용(`import`/`export`, 외부 CDN, PixiJS/WebGL, 프레임워크 금지).
+- `brush_art.js`·`songs.js`·`input.js`·`talisman_renderer.js`·`audio.js`·`stage_renderer.js`는 수정하지 않습니다.
+- 수정하는 모든 파일은 700줄 미만 유지.

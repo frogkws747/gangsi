@@ -7,7 +7,7 @@ window.Moshan.config = window.Moshan.config || {};
 window.Moshan.data = window.Moshan.data || {};
 window.Moshan.engine = window.Moshan.engine || {};
 window.Moshan.state = window.Moshan.state || {
-  phase: "title", // title | playing | reveal | charge | launch | stage | fail
+  phase: "title", // title | village | playing | reveal | charge | launch | stage | fail
   songId: "pig",
   difficulty: "normal",
   skinId: "ink",

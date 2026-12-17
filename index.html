@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>모산파 간시장 — 부적 리듬 검증판 v2 (모듈형)</title>
-  <link rel="stylesheet" href="./css/style.css?v=1" />
+  <title>모산파 간시장 — 부적 리듬 + 모산리 마을 v3 (모듈형)</title>
+  <link rel="stylesheet" href="./css/style.css?v=2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -33,7 +33,7 @@
 
     <section id="title-screen" class="overlay-screen">
       <div class="title-card">
-        <p class="eyebrow">모산파 간시장 · 검증 모듈 v2</p>
+        <p class="eyebrow">모산파 간시장 · 검증 모듈 v3</p>
         <h1>부적 리듬<br /><span>각진 입력 → 둥근 붓획 반전</span></h1>
         <p class="subtitle">확대된 4칸 위에서 박자에 맞춰 긋고 꺾으면 둥근 수묵 붓획이 채워집니다.<br />±32° 부채꼴 판정 + 난이도별 3단계 누적 획 · 마지막 1초 줌아웃 반전!</p>
 
@@ -72,6 +72,7 @@
 
         <div class="action-stack">
           <button id="btn-start" type="button" class="btn-primary">▶ 부적 그리기 시작 (약 28초)</button>
+          <button id="btn-village" type="button" class="btn-village">🏘️ 모산리 마을 탐험</button>
           <div class="toggle-row">
             <button id="btn-mute" type="button" class="btn-ghost">🔊 소리 켜짐</button>
           </div>
@@ -101,19 +102,37 @@
       <div class="result-actions">
         <button id="btn-retry" type="button" class="btn-primary">다시 그리기</button>
         <button id="btn-home" type="button" class="btn-secondary">처음으로</button>
+        <button id="btn-village-return" type="button" class="btn-secondary hidden">🏘️ 마을로 돌아가기</button>
       </div>
+    </section>
+
+    <section id="village-ui" class="village-ui hidden" aria-label="모산리 마을 탐험">
+      <button id="village-exit" class="v-btn" type="button">← 처음으로</button>
+      <button id="village-grid" class="v-btn" type="button" aria-pressed="false">격자</button>
+      <p id="village-toast" class="v-toast hidden"></p>
+      <div id="village-dialog" class="v-dialog hidden">
+        <p class="v-dialog-name">라이벌 도사 · 1대1 튜토리얼</p>
+        <p id="village-dialog-text" class="v-dialog-text"></p>
+        <div class="v-dialog-actions">
+          <button id="village-fight" type="button" class="btn-primary">지금 붙기</button>
+          <button id="village-retreat" type="button" class="btn-secondary">물러나기</button>
+        </div>
+      </div>
+      <div id="village-secret" class="v-secret hidden">비밀 발견!<span>반짝이는 황금 풀숲</span></div>
     </section>
   </div>
 
   <!-- file:// 더블클릭 실행 호환을 위해 ES 모듈 대신 순서 보장 클래식 스크립트 사용 -->
-  <script src="./js/namespace.js?v=1" defer></script>
-  <script src="./js/config.js?v=1" defer></script>
-  <script src="./js/data/brush_art.js?v=1" defer></script>
-  <script src="./js/data/songs.js?v=1" defer></script>
-  <script src="./js/engine/audio.js?v=1" defer></script>
-  <script src="./js/engine/input.js?v=1" defer></script>
-  <script src="./js/engine/talisman_renderer.js?v=1" defer></script>
-  <script src="./js/engine/stage_renderer.js?v=1" defer></script>
-  <script src="./js/app.js?v=1" defer></script>
+  <script src="./js/namespace.js?v=2" defer></script>
+  <script src="./js/config.js?v=2" defer></script>
+  <script src="./js/data/brush_art.js?v=2" defer></script>
+  <script src="./js/data/songs.js?v=2" defer></script>
+  <script src="./js/data/mosan_village_map.js?v=2" defer></script>
+  <script src="./js/engine/audio.js?v=2" defer></script>
+  <script src="./js/engine/input.js?v=2" defer></script>
+  <script src="./js/engine/talisman_renderer.js?v=2" defer></script>
+  <script src="./js/engine/stage_renderer.js?v=2" defer></script>
+  <script src="./js/engine/map_renderer.js?v=2" defer></script>
+  <script src="./js/app.js?v=2" defer></script>
 </body>
 </html>
