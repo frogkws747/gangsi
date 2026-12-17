@@ -1,5 +1,5 @@
 /**
- * 게임 공통 설정, 8방향+점획 벡터, ±32° 부채꼴 판정 및 붓 스킨 정의 (v2)
+ * 게임 공통 설정, 8방향+점획 벡터, 3구간 방향 판정(정방향/옆방향/반대방향) 및 붓 스킨 정의 (v4)
  */
 (function () {
   var INV_SQRT2 = Math.SQRT1_2;
@@ -8,15 +8,25 @@
     LOGICAL_WIDTH: 540,
     LOGICAL_HEIGHT: 960,
 
-    JUDGE_PERFECT_SEC: 0.15,
-    JUDGE_GOOD_SEC: 0.30,
-    JUDGE_MISS_SEC: 0.38,
+    JUDGE_PERFECT_SEC: 0.17,
+    JUDGE_GOOD_SEC: 0.33,
+    JUDGE_MISS_SEC: 0.40,
 
-    FAN_HALF_ANGLE_DEG: 32,
-    FAN_HALF_ANGLE_RAD: (32 * Math.PI) / 180,
-    MIN_SWIPE_DIST: 34,
-    MIN_BEND_DIST: 30,
-    MIN_RELEASE_DIST: 18,
+    // 방향 판정 허용 반각: 단일 획 ±45° / 연속 꺾기 획 ±38°(앞 구간 부채꼴과 겹치지 않게)
+    FAN_SINGLE_HALF_RAD: (45 * Math.PI) / 180,
+    FAN_BEND_HALF_RAD: (38 * Math.PI) / 180,
+    // 정반대 방향(≥120°) 오인식 거리 / 옆방향 확정 빗나감 거리
+    OPPOSITE_ANGLE_RAD: (120 * Math.PI) / 180,
+    MIN_OPPOSITE_DIST: 20,
+    SIDE_WRONG_DIST: 56,
+
+    // (레거시 호환) 예전 단일 부채꼴 상수 이름. 판정은 위 FAN_SINGLE/FAN_BEND 를 씁니다
+    FAN_HALF_ANGLE_DEG: 38,
+    FAN_HALF_ANGLE_RAD: (38 * Math.PI) / 180,
+
+    MIN_SWIPE_DIST: 24,
+    MIN_BEND_DIST: 22,
+    MIN_RELEASE_DIST: 14,
 
     REVEAL_DURATION_SEC: 1.0,
     CHARGE_TARGET_RADIANS: Math.PI * 3.6,
