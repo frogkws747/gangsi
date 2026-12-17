@@ -1,7 +1,9 @@
 /**
- * 곡 데이터 및 3단계 난이도 누적 채보 생성기 (v2)
+ * 곡 데이터 및 3단계 난이도 누적 채보 생성기 (v2 · 2단계)
  * - 모든 노트는 통합 segments 배열 사용: [{ segIndex, time, dir, hit, missed, judge }, ...]
  * - 앞쪽 추상 획으로 워밍업을 채우고 얼굴·후광 결정타 5획을 항상 곡 후반 클라이맥스에 배치해 반전감을 지킵니다.
+ * - song.beatTimes 가 채워져 있으면 고정 BPM 계산 대신 실음원 비트 타임스탬프에 노트를 스냅합니다.
+ * - song.audioUrl 이 비어 있으면 기존 고정 BPM 채보 + 합성 비트로 동작합니다.
  */
 (function () {
   function classifyGesture(dirs) {
@@ -18,11 +20,62 @@
     return "bend3";
   }
 
+  // 실음원 채보용 beatTimes 정리: 유한한 숫자만 오름차순으로 사용
+  function sanitizeBeatTimes(raw) {
+    if (!raw || !raw.length) return null;
+    var list = [];
+    for (var i = 0; i < raw.length; i++) {
+      var t = Number(raw[i]);
+      if (!isFinite(t) || t < 0) continue;
+      if (list.length && t <= list[list.length - 1]) continue;
+      list.push(t);
+    }
+    return list.length ? list : null;
+  }
+
+  // beatTimes 노트 시작 시각에 각 노트를 스냅 (모자라면 마지막 간격으로 이어 붙임)
+  function snapNotesToBeatTimes(notes, beatTimes, beatSec) {
+    var lastInterval = 0;
+    if (beatTimes.length >= 2) {
+      lastInterval = beatTimes[beatTimes.length - 1] - beatTimes[beatTimes.length - 2];
+    }
+    if (!(lastInterval > 0)) lastInterval = beatSec;
+
+    var starts = [];
+    for (var n = 0; n < notes.length; n++) {
+      if (n < beatTimes.length) {
+        starts.push(beatTimes[n]);
+      } else {
+        starts.push(starts[n - 1] + lastInterval);
+      }
+    }
+
+    for (var i = 0; i < notes.length; i++) {
+      var start = starts[i];
+      var next = i + 1 < starts.length ? starts[i + 1] : start + lastInterval;
+      var span = next - start;
+      if (!(span > 0)) span = lastInterval;
+      var segs = notes[i].segments;
+      for (var s = 0; s < segs.length; s++) {
+        if (s === 0) {
+          segs[s].time = start;
+        } else {
+          // 꺾임 획은 박 간격 안쪽에 비례 배치 (박이 촘촘해도 앞뒤 획과 겹치지 않게)
+          var frac = segs.length === 2 ? 0.42 : s === 1 ? 0.34 : 0.68;
+          segs[s].time = start + span * frac;
+        }
+      }
+    }
+    return notes;
+  }
+
   function buildChart(songId, bpm, diff) {
     var beatSec = 60 / bpm;
     var recipe = window.Moshan.data.brushArt.getRecipe(songId);
     var strokes = recipe.strokes;
     var notes = [];
+    var songData = window.Moshan.data.songs ? window.Moshan.data.songs[songId] : null;
+    var beatTimes = sanitizeBeatTimes(songData && songData.beatTimes);
 
     var cursorBeat = 2.0;
     var stepRestBeats = diff === "easy" ? 2.0 : diff === "normal" ? 1.5 : 1.0;
@@ -85,6 +138,10 @@
       cursorBeat += totalSpanBeats;
     }
 
+    if (beatTimes) {
+      snapNotesToBeatTimes(notes, beatTimes, beatSec);
+    }
+
     var lastNote = notes[notes.length - 1];
     var lastSegTime = lastNote.segments[lastNote.segments.length - 1].time;
     return {
@@ -104,6 +161,9 @@
       subtitle: "전당포 앞 엽전 냄새 맡다 깨어난 강시",
       bpm: 118,
       baseFreq: 196,
+      audioUrl: "",
+      audioStartOffsetSec: 0,
+      beatTimes: [],
       sealText: ["탐욕", "돼지"],
       topSeal: "敕令",
       buildChart: function (diff) {
@@ -117,6 +177,9 @@
       subtitle: "야근 30년 차 선배가 남긴 전설의 따봉 기운",
       bpm: 124,
       baseFreq: 220,
+      audioUrl: "",
+      audioStartOffsetSec: 0,
+      beatTimes: [],
       sealText: ["합격", "따봉"],
       topSeal: "大吉",
       buildChart: function (diff) {

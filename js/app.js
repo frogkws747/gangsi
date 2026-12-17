@@ -34,6 +34,14 @@
   var stageJiangshiCount = 5;
   var stageAwakeCount = 4;
 
+  var btnStart = document.getElementById("btn-start");
+  var btnRetry = document.getElementById("btn-retry");
+  var startLabel = btnStart.textContent;
+  var retryLabel = btnRetry.textContent;
+  var isLoadingAudio = false;
+  var loadToken = 0;
+  var PRELOAD_TIMEOUT_MS = 10000;
+
   function getSkin() {
     return cfg.BRUSH_SKINS[state.skinId] || cfg.BRUSH_SKINS.ink;
   }
@@ -121,7 +129,24 @@
     }
   }
 
-  function startGame() {
+  function setAudioButtonLoading(loading) {
+    btnStart.disabled = !!loading;
+    btnRetry.disabled = !!loading;
+    btnStart.textContent = loading ? "⏳ 음원 준비 중..." : startLabel;
+    btnRetry.textContent = loading ? "⏳ 음원 준비 중..." : retryLabel;
+  }
+
+  // 시작 전에 나가기/처음으로를 누르면 대기 중인 로딩 결과를 버린다
+  function cancelPendingLoad() {
+    loadToken++;
+    isLoadingAudio = false;
+    setAudioButtonLoading(false);
+  }
+
+  async function startGame() {
+    if (isLoadingAudio) return;
+    var token = ++loadToken;
+
     currentSong = window.Moshan.data.songs[state.songId];
     currentChart = currentSong.buildChart(state.difficulty);
     resetStrokeStates("pending");
@@ -137,6 +162,26 @@
     elHudSong.textContent = currentSong.title;
     elHudDiff.textContent = state.difficulty.toUpperCase();
     elHudCombo.textContent = "0";
+
+    isLoadingAudio = true;
+    setAudioButtonLoading(true);
+    try {
+      // 실음원이 있으면 디코딩·캐시 완료까지 기다린다. 없거나 실패하면 null(합성 비트 폴백).
+      // 네트워크가 늦어도 화면이 잠기지 않도록 10초에서 끊고 합성 비트로 출발한다.
+      await Promise.race([
+        audio.preloadSong(currentSong),
+        new Promise(function (resolve) {
+          window.setTimeout(resolve, PRELOAD_TIMEOUT_MS);
+        })
+      ]);
+    } catch (err) {
+      // 어떤 경우에도 재생을 막지 않는다
+    }
+    if (token !== loadToken) return; // 로딩 중 나가기/처음으로
+
+    isLoadingAudio = false;
+    setAudioButtonLoading(false);
+    refreshLocalAudioInfo(); // 실음원/폴백 상태를 타이틀에 바로 반영
     audio.startSong(currentSong, currentChart.durationSec);
     setPhase("playing");
   }
@@ -386,6 +431,7 @@
     state.songId = val;
     currentSong = window.Moshan.data.songs[val];
     currentChart = currentSong.buildChart(state.difficulty);
+    refreshLocalAudioInfo();
   });
 
   bindChipGroup("diff-buttons", "data-diff", function (val) {
@@ -413,9 +459,16 @@
   });
 
   document.getElementById("btn-start").addEventListener("click", startGame);
-  document.getElementById("btn-quit").addEventListener("click", function () { setPhase("title"); });
+  document.getElementById("btn-quit").addEventListener("click", function () {
+    cancelPendingLoad();
+    setPhase("title");
+  });
   document.getElementById("btn-retry").addEventListener("click", startGame);
-  document.getElementById("btn-home").addEventListener("click", function () { setPhase("title"); });
+  document.getElementById("btn-home").addEventListener("click", function () {
+    cancelPendingLoad();
+    audio.stopSong();
+    setPhase("title");
+  });
 
   document.getElementById("btn-test-reveal").addEventListener("click", function () {
     currentSong = window.Moshan.data.songs[state.songId];
@@ -440,6 +493,59 @@
     stageAwakeCount = 4;
     setPhase("stage");
   });
+
+  // ── 임시 로컬 음원 테스트 (실음원 채보를 바로 시험) ──
+  var localAudioInput = document.getElementById("local-audio-input");
+  var btnTestAudio = document.getElementById("btn-test-audio");
+  var btnClearAudio = document.getElementById("btn-clear-audio");
+  var localAudioName = document.getElementById("local-audio-name");
+
+  function refreshLocalAudioInfo() {
+    if (!localAudioName) return;
+    var song = window.Moshan.data.songs[state.songId];
+    var info = audio.getAudioSourceInfo(state.songId);
+    var prefix = song.title + ": ";
+    if (info.mode === "custom") {
+      localAudioName.textContent = prefix + "🎵 " + info.name + " (" + info.durationSec.toFixed(1) + "s) 재생 준비됨";
+    } else if (info.mode === "ai") {
+      localAudioName.textContent = prefix + "AI 음원 준비됨 (" + info.durationSec.toFixed(1) + "s)";
+    } else if (info.error) {
+      localAudioName.textContent = prefix + "⚠ 음원 읽기 실패 (" + info.error + ") → 합성 비트로 재생";
+    } else {
+      localAudioName.textContent = prefix + "불러온 음원 없음 · 기본 합성 비트로 재생합니다";
+    }
+    if (btnClearAudio) btnClearAudio.disabled = info.mode !== "custom";
+  }
+
+  if (btnTestAudio && localAudioInput) {
+    btnTestAudio.addEventListener("click", function () {
+      localAudioInput.click();
+    });
+
+    localAudioInput.addEventListener("change", function () {
+      var file = localAudioInput.files && localAudioInput.files[0];
+      if (!file) return;
+      var songId = state.songId;
+      if (localAudioName) localAudioName.textContent = "⏳ " + file.name + " 디코딩 중...";
+      audio.loadCustomAudioFile(songId, file).then(function (buffer) {
+        localAudioInput.value = "";
+        refreshLocalAudioInfo();
+        if (!buffer) return;
+        if (state.phase === "playing") {
+          showBanner("음원을 바꿨습니다. 다시 그리기를 다시 시작하면 적용됩니다.");
+        }
+      });
+    });
+  }
+
+  if (btnClearAudio) {
+    btnClearAudio.addEventListener("click", function () {
+      audio.clearCustomAudio(state.songId);
+      refreshLocalAudioInfo();
+    });
+  }
+
+  refreshLocalAudioInfo();
 
   input.bind(canvas, {
     getExpectedSegment: function () {
