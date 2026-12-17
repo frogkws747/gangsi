@@ -73,6 +73,48 @@
     return pts;
   }
 
+  // ── 가이드 레일/LED 화살표 헬퍼 ────────────────────────────────────────
+  var RAIL_WIDTH = 36;
+  var LED_SPACING = 26;
+
+  function chevronPath(ctx, x, y, ang, size) {
+    var ca = Math.cos(ang);
+    var sa = Math.sin(ang);
+    function px(lx, ly) { return x + lx * ca - ly * sa; }
+    function py(lx, ly) { return y + lx * sa + ly * ca; }
+    ctx.beginPath();
+    ctx.moveTo(px(-size, -size * 0.9), py(-size, -size * 0.9));
+    ctx.lineTo(px(size * 0.68, 0), py(size * 0.68, 0));
+    ctx.lineTo(px(-size, size * 0.9), py(-size, size * 0.9));
+  }
+
+  function strokeChevron(ctx, x, y, ang, size, color, alpha, lw) {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    chevronPath(ctx, x, y, ang, size);
+    ctx.stroke();
+  }
+
+  function drawArrowHead(ctx, x, y, ang, len, half, fill, edge, alpha) {
+    var ca = Math.cos(ang);
+    var sa = Math.sin(ang);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(x + ca * len, y + sa * len);
+    ctx.lineTo(x - sa * half, y + ca * half);
+    ctx.lineTo(x + sa * half, y - ca * half);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = edge;
+    ctx.stroke();
+  }
+
   function drawGuide(ctx, w, h, activeNote, songTime, skin) {
     if (!activeNote) return;
     var curSeg = activeNote.segments[activeNote.segIndex];
@@ -112,75 +154,154 @@
       return;
     }
 
-    var activeStart = nodes[activeNote.segIndex];
     var dirSpec = cfg.DIRS[curSeg.dir];
-    ctx.save();
-    ctx.fillStyle = isPerfectWindow ? "rgba(255, 228, 107, 0.28)" : "rgba(197, 42, 36, 0.14)";
-    ctx.beginPath();
-    ctx.moveTo(activeStart.x, activeStart.y);
-    ctx.arc(
-      activeStart.x,
-      activeStart.y,
-      148,
-      dirSpec.angle - cfg.FAN_HALF_ANGLE_RAD,
-      dirSpec.angle + cfg.FAN_HALF_ANGLE_RAD
-    );
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    var segCount = activeNote.segments.length;
+    var activeIdx = activeNote.segIndex;
+    var boost = 0.85 + 0.25 * pulse;
 
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (var s = 0; s < activeNote.segments.length; s++) {
+
+    // ① 두꺼운 획 레일: 어두운 외곽선 + 반투명 내부 트랙
+    for (var r = 0; r < segCount; r++) {
+      var rA = nodes[r];
+      var rB = nodes[r + 1];
+      var rSeg = activeNote.segments[r];
+      var rActive = r === activeIdx;
+      ctx.beginPath();
+      ctx.moveTo(rA.x, rA.y);
+      ctx.lineTo(rB.x, rB.y);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = rActive || rSeg.hit ? "rgba(34, 22, 12, 0.62)" : "rgba(40, 28, 16, 0.34)";
+      ctx.lineWidth = RAIL_WIDTH + 9;
+      ctx.stroke();
+      if (rSeg.hit) {
+        ctx.globalAlpha = 0.52;
+        ctx.strokeStyle = skin.accentColor;
+      } else if (rActive) {
+        ctx.globalAlpha = 0.66;
+        ctx.strokeStyle = "#26180a";
+      } else {
+        ctx.globalAlpha = 0.30;
+        ctx.strokeStyle = "#3a2a17";
+      }
+      ctx.lineWidth = RAIL_WIDTH;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // ② 구간 방향으로 흐르는 LED 꺾쇠 화살표(› › ›)
+    for (var s = 0; s < segCount; s++) {
       var pA = nodes[s];
       var pB = nodes[s + 1];
       var seg = activeNote.segments[s];
-      ctx.strokeStyle = seg.hit
-        ? skin.accentColor
-        : s === activeNote.segIndex
-          ? "rgba(30, 22, 16, 0.52)"
-          : "rgba(30, 22, 16, 0.22)";
-      ctx.lineWidth = seg.hit ? 22 : s === activeNote.segIndex ? 20 : 14;
-      ctx.beginPath();
-      ctx.moveTo(pA.x, pA.y);
-      ctx.lineTo(pB.x, pB.y);
-      ctx.stroke();
-    }
+      var dx = pB.x - pA.x;
+      var dy = pB.y - pA.y;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 1) continue;
+      var ang = Math.atan2(dy, dx);
+      var ux = dx / len;
+      var uy = dy / len;
+      var isActive = s === activeIdx;
+      var isHit = !!seg.hit;
+      var count = Math.max(1, Math.floor((len - LED_SPACING * 0.5) / LED_SPACING));
+      var pad = (len - (count - 1) * LED_SPACING) * 0.5;
 
-    for (var m = 0; m < activeNote.segments.length; m++) {
-      var segObj = activeNote.segments[m];
-      var knot = nodes[m + 1];
-      var isCurrent = m === activeNote.segIndex;
+      for (var i = 0; i < count; i++) {
+        var d = pad + i * LED_SPACING;
+        var qx = pA.x + ux * d;
+        var qy = pA.y + uy * d;
+        var size = 7.2;
+        var color = "#ffd94f";
+        var alpha = 0;
 
-      if (isCurrent) {
-        var r = Math.max(28, 30 + Math.max(0, dt) * 88);
-        ctx.strokeStyle = isPerfectWindow ? "#ffe46b" : skin.sealColor;
-        ctx.lineWidth = isPerfectWindow ? 8 : 4.5;
-        ctx.globalAlpha = 0.9 * pulse;
-        ctx.beginPath();
-        ctx.arc(knot.x, knot.y, r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        if (isHit) {
+          color = skin.accentColor;
+          strokeChevron(ctx, qx, qy, ang, size * 1.32, "#fffdf0", 0.30, 9);
+          strokeChevron(ctx, qx, qy, ang, size * 1.05, color, 1, 4.4);
+          strokeChevron(ctx, qx, qy, ang, size * 0.5, "#fff4cf", 0.85, 2);
+          continue;
+        }
+
+        if (isActive) {
+          var wave = 0.5 + 0.5 * Math.cos(Math.PI * 2 * (d / (LED_SPACING * 1.6) - songTime * 3.2));
+          var lit = wave * wave * wave;
+          alpha = (0.16 + 0.96 * lit) * boost;
+          color = isPerfectWindow && lit > 0.5 ? "#fffff2" : "#ffd43b";
+          size = 7.8;
+          strokeChevron(ctx, qx, qy, ang, size * 1.3, color, alpha * 0.40, 10);
+          strokeChevron(ctx, qx, qy, ang, size, color, alpha, 3.2);
+          if (lit > 0.66) {
+            strokeChevron(ctx, qx, qy, ang, size * 0.46, "#fffdf0", (lit - 0.66) * 2.6, 1.8);
+          }
+          continue;
+        }
+
+        var wave2 = 0.5 + 0.5 * Math.cos(Math.PI * 2 * (d / (LED_SPACING * 3.2) - songTime * 0.9));
+        color = "#b07d2c";
+        alpha = 0.30 + 0.28 * wave2;
+        size = 6.4;
+        strokeChevron(ctx, qx, qy, ang, size, color, alpha, 3.0);
       }
-
-      ctx.fillStyle = segObj.hit ? "#45c466" : isCurrent ? (isPerfectWindow ? "#ffe46b" : "#c52a24") : "#362b22";
-      ctx.beginPath();
-      ctx.arc(knot.x, knot.y, isCurrent ? 22 : 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#fff8df";
-      ctx.font = "900 " + (isCurrent ? 18 : 13) + "px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(m + 1), knot.x, knot.y + 1);
     }
 
+    // ③ 현재 쳐야 할 구간 끝점의 수축 타이밍 링 (화살촉 아래에 깔아 방향을 가리지 않음)
+    var currEnd = nodes[activeIdx + 1];
+    if (currEnd) {
+      var ringR = Math.max(30, Math.min(96, 32 + Math.max(0, dt) * 80));
+      ctx.globalAlpha = 0.85 * pulse;
+      ctx.strokeStyle = isPerfectWindow ? "#ffe46b" : skin.sealColor;
+      ctx.lineWidth = isPerfectWindow ? 7 : 4;
+      ctx.beginPath();
+      ctx.arc(currEnd.x, currEnd.y, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // ④ 구간 끝점 화살촉 — 어느 쪽으로 꺾는지 방향을 명확히
+    for (var h = 0; h < segCount; h++) {
+      var hA = nodes[h];
+      var hB = nodes[h + 1];
+      var hdx = hB.x - hA.x;
+      var hdy = hB.y - hA.y;
+      var hlen = Math.sqrt(hdx * hdx + hdy * hdy);
+      if (hlen < 1) continue;
+      var hAng = Math.atan2(hdy, hdx);
+      var hSeg = activeNote.segments[h];
+      var headFill;
+      var headEdge;
+      var headAlpha;
+      if (hSeg.hit) {
+        headFill = skin.accentColor;
+        headEdge = "rgba(255, 238, 194, 0.7)";
+        headAlpha = 0.98;
+      } else if (h === activeIdx) {
+        headFill = isPerfectWindow ? "#fff8d2" : "#ffd94f";
+        headEdge = "rgba(78, 32, 10, 0.82)";
+        headAlpha = 0.95;
+      } else {
+        headFill = "rgba(124, 94, 50, 0.9)";
+        headEdge = "rgba(28, 20, 12, 0.45)";
+        headAlpha = 0.8;
+      }
+      drawArrowHead(ctx, hB.x, hB.y, hAng, 25, 15.5, headFill, headEdge, headAlpha);
+    }
+    ctx.globalAlpha = 1;
+
+    // ⑤ 시작점 표식
     ctx.fillStyle = "#1e160d";
     ctx.beginPath();
     ctx.arc(nodes[0].x, nodes[0].y, 11, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = "#fff3c4";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(nodes[0].x, nodes[0].y, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    var totalSegs = activeNote.segments.length;
+    var totalSegs = segCount;
     var stepHint = totalSegs === 1
       ? dirSpec.arrow + " " + dirSpec.label + " 스윽!"
       : (activeNote.segIndex === 0
