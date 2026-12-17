@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>모산파 간시장 — 부적 리듬 검증판 v2 (모듈형)</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <span id="hud-song" class="badge">탐욕 돼지</span>
+        <span id="hud-diff" class="badge badge-sub">NORMAL</span>
+      </div>
+      <div class="hud-center">
+        <div class="progress-track">
+          <div id="hud-progress" class="progress-fill"></div>
+        </div>
+        <span id="hud-timer" class="hud-timer">0.0 / 28.0s</span>
+      </div>
+      <div class="hud-right">
+        <span id="hud-combo" class="combo-num">0</span>
+        <button id="btn-quit" class="icon-btn" type="button" aria-label="나가기">✕</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="540" height="960"></canvas>
+      <div id="judge-pop" class="judge-pop hidden"></div>
+      <div id="phase-banner" class="phase-banner hidden"></div>
+    </main>
+
+    <section id="title-screen" class="overlay-screen">
+      <div class="title-card">
+        <p class="eyebrow">모산파 간시장 · 검증 모듈 v2</p>
+        <h1>부적 리듬<br /><span>각진 입력 → 둥근 붓획 반전</span></h1>
+        <p class="subtitle">확대된 4칸 위에서 박자에 맞춰 긋고 꺾으면 둥근 수묵 붓획이 채워집니다.<br />±32° 부채꼴 판정 + 난이도별 3단계 누적 획 · 마지막 1초 줌아웃 반전!</p>
+
+        <div class="selector-group">
+          <label class="group-label">부적 곡 선택</label>
+          <div id="song-buttons" class="chip-row">
+            <button type="button" class="chip active" data-song="pig">🐷 탐욕 돼지</button>
+            <button type="button" class="chip" data-song="thumb">👍 합격 따봉</button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <label class="group-label">난이도 (획 누적 추가)</label>
+          <div id="diff-buttons" class="chip-row">
+            <button type="button" class="chip" data-diff="easy">1. EASY</button>
+            <button type="button" class="chip active" data-diff="normal">2. NORMAL</button>
+            <button type="button" class="chip" data-diff="hard">3. HARD</button>
+          </div>
+          <p id="diff-desc" class="diff-desc">2난이도: 1난이도 + 장획(━━▶) · 이절획(ㄱ/ㄴ) · 단일 대각선(↗↘↙↖) 추가</p>
+        </div>
+
+        <div class="selector-group">
+          <label class="group-label">붓 스킨 (능력치 변화 없음 · 손맛 전용)</label>
+          <div id="skin-buttons" class="chip-row chip-grid-4">
+            <button type="button" class="chip active" data-skin="ink">먹붓</button>
+            <button type="button" class="chip" data-skin="cinnabar">주사</button>
+            <button type="button" class="chip" data-skin="thunder">청뢰</button>
+            <button type="button" class="chip" data-skin="gold">금분</button>
+          </div>
+        </div>
+
+        <div class="selector-group sync-row">
+          <label class="group-label" for="sync-slider">싱크 보정 (블루투스용): <strong id="sync-value">0ms</strong></label>
+          <input id="sync-slider" type="range" min="-150" max="150" step="5" value="0" />
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-start" type="button" class="btn-primary">▶ 부적 그리기 시작 (약 28초)</button>
+          <div class="toggle-row">
+            <button id="btn-mute" type="button" class="btn-ghost">🔊 소리 켜짐</button>
+          </div>
+        </div>
+
+        <div class="quick-test">
+          <p class="group-label">연출 바로 테스트 (AI 협업 검증용)</p>
+          <div class="chip-row">
+            <button id="btn-test-reveal" type="button" class="chip chip-test">1초 줌아웃</button>
+            <button id="btn-test-fail" type="button" class="chip chip-test">실패 리액션</button>
+            <button id="btn-test-stage" type="button" class="chip chip-test">5마리 무대</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="result-bar" class="result-bar hidden">
+      <div id="result-summary" class="result-summary"></div>
+      <div class="result-actions">
+        <button id="btn-retry" type="button" class="btn-primary">다시 그리기</button>
+        <button id="btn-home" type="button" class="btn-secondary">처음으로</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- file:// 더블클릭 실행 호환을 위해 ES 모듈 대신 순서 보장 클래식 스크립트 사용 -->
+  <script src="./js/namespace.js" defer></script>
+  <script src="./js/config.js" defer></script>
+  <script src="./js/data/brush_art.js" defer></script>
+  <script src="./js/data/songs.js" defer></script>
+  <script src="./js/engine/audio.js" defer></script>
+  <script src="./js/engine/input.js" defer></script>
+  <script src="./js/engine/talisman_renderer.js" defer></script>
+  <script src="./js/engine/stage_renderer.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
