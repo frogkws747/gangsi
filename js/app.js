@@ -101,7 +101,7 @@
       elTitle.classList.add("hidden");
       elResultBar.classList.add("hidden");
       elHud.classList.remove("hidden");
-      showBanner("부채꼴 가이드 맞춰 긋고 꺾기! (●는 제자리 탁!)");
+      showBanner("가이드 방향으로 긋고 손을 떼면 판정! (●는 제자리 탁!)");
     } else if (nextPhase === "reveal") {
       elHud.classList.add("hidden");
       showBanner("줌아웃! 둥근 붓획이 합쳐져 부적 완성!");
@@ -273,7 +273,9 @@
       return { matched: true, continueHold: true };
     }
 
-    if (dt <= cfg.JUDGE_MISS_SEC && !isRelease) {
+    // 빗나간 방향은 손을 뗀 순간(pointerup)에도 즉시 MISS로 끊습니다.
+    // 박자 창(JUDGE_MISS_SEC) 밖에서 스친 릴리즈는 다음 획을 망치지 않도록 그냥 무시합니다.
+    if ((dir === "wrong" || !isRelease) && dt <= cfg.JUDGE_MISS_SEC) {
       failRemainingSegments(active);
     }
     return { matched: false, continueHold: false };
@@ -615,12 +617,9 @@
       };
     },
     onSegmentInput: handleSegmentInput,
-    onHoldRelease: function () {
-      var active = getActiveNote();
-      if (active && active.segIndex > 0 && !active.completed) {
-        failRemainingSegments(active);
-      }
-    },
+    // v5: 판정은 pointerup 한 곳에서만 일어나므로, 손을 떼는 것 자체는 MISS가 아닙니다.
+    // (다단 획은 1구간을 긋고 놓은 뒤 다음 구간을 이어 그리면 됩니다)
+    onHoldRelease: function () {},
     onChargeProgress: function () {},
     onFlickLaunch: function (isOverdrive) {
       if (isOverdrive) state.overdrive = true;

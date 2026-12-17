@@ -1,11 +1,14 @@
 /**
- * 터치 / 마우스 입력 제스처 감지기 (v4)
- * - 3구간 방향 판정: 시작 꼭지점(또는 꺾임 롤링 앵커) 기준
- *   ① 정방향(허용 반각 이내) → 최소 거리만 넘으면 즉시 성공
- *   ② 반대 방향(≥120°) → 20px 만 밀어도 즉시 wrong + 잠금 (단일 획·꺾기 획 동일)
- *   ③ 옆방향(반각 초과 ~ 120° 미만) → 손목 흔들림 배려, 56px 넘게 확실히 빗나가야만 wrong
- * - 단일 획 ±45° / 연속 꺾기 획 ±38° (두 부채꼴이 겹치지 않게)
- * - 마지막 획은 끝점 통과 OR 박자 근처 출봉(손 떼기) 겸용 판정
+ * 터치 / 마우스 입력 제스처 감지기 (v5)
+ * - 판정 시점 통일: 점획(dot)만 pointerdown 즉시 판정하고,
+ *   나머지 모든 슬라이드 구간(단획·장획·ㄱ/ㄴ/ㄷ/V 의 각 구간)은
+ *   손을 뗄 때(pointerup) 시작점→끝점 최종 벡터로 한 번만 판정합니다.
+ * - pointermove 는 붓 궤적(trail)만 그립니다(중간 판정·꺾임 롤링 앵커 없음 → 구조 단순).
+ * - pointerup 판정: dist < MIN_SWIPE_DIST(24px) 는 무시 /
+ *   목표 방향 ±45°(FAN_SINGLE_HALF_RAD) 이내면 성공 /
+ *   그 밖(반대 ≥120° 포함)이면 즉시 wrong 으로 MISS.
+ * - 다단 획(ㄱ/ㄴ/ㄷ/V)은 1구간을 긋고 놓으면 다음 구간이 대기하므로,
+ *   구간마다 긋고 놓는 동작으로 자연스럽게 완성됩니다.
  */
 (function () {
   var utils = window.Moshan.utils;
@@ -13,17 +16,15 @@
   var primaryId = null;
   var startX = 0;
   var startY = 0;
-  var pivotX = 0;
-  var pivotY = 0;
   var lastX = 0;
   var lastY = 0;
-  var lastMatchedDir = null;
-  var holdingMultiNote = false;
-  var lockedUntilUp = false;
   var prevAngle = null;
   var chargeAccum = 0;
   var chargeReady = false;
   var trail = [];
+  // 이번 획(pointerdown~pointerup)이 시작될 때 기대하던 슬라이드 방향 / 이미 판정을 쓴 획인지
+  var strokeDir = null;
+  var strokeJudged = false;
 
   var callbacks = {
     getExpectedSegment: function () { return null; },
@@ -48,11 +49,6 @@
     };
   }
 
-  function fanHalfRad(isBend) {
-    var cfg = window.Moshan.config;
-    return isBend ? cfg.FAN_BEND_HALF_RAD : cfg.FAN_SINGLE_HALF_RAD;
-  }
-
   function matchesTargetFan(dx, dy, targetDirKey, halfRad) {
     var cfg = window.Moshan.config;
     var dirSpec = cfg.DIRS[targetDirKey];
@@ -62,12 +58,18 @@
     return utils.angleDiffRad(ang, dirSpec.angle) <= limit;
   }
 
+  function pushTrail(x, y) {
+    trail.push({ x: x, y: y, alpha: 1 });
+    if (trail.length > 28) trail.shift();
+  }
+
   window.Moshan.engine.input = {
     getTrail: function () {
       return trail;
     },
+    // 호환용: v5 부터는 중간 판정(holding) 개념이 없습니다
     isHoldingMulti: function () {
-      return holdingMultiNote;
+      return false;
     },
     getChargeProgress: function () {
       return utils.clamp(
@@ -83,9 +85,9 @@
       trail = [];
     },
     resetStrokeState: function () {
-      holdingMultiNote = false;
-      lockedUntilUp = false;
-      lastMatchedDir = null;
+      // 획 단위 임시 상태만 초기화합니다(판정은 pointerup 한 곳에서만 일어납니다)
+      strokeDir = null;
+      strokeJudged = false;
     },
     bind: function (canvas, cbs) {
       callbacks = Object.assign({}, callbacks, cbs || {});
@@ -100,22 +102,21 @@
           return;
         }
         primaryId = e.pointerId;
-        startX = pivotX = lastX = pt.x;
-        startY = pivotY = lastY = pt.y;
-        lockedUntilUp = false;
-        holdingMultiNote = false;
-        lastMatchedDir = null;
+        startX = lastX = pt.x;
+        startY = lastY = pt.y;
+        strokeDir = null;
+        strokeJudged = false;
         trail = [{ x: pt.x, y: pt.y, alpha: 1 }];
 
         var mode = getMode();
         if (mode === "playing") {
           var expected = callbacks.getExpectedSegment();
           if (expected && expected.dir === "dot") {
-            var res = callbacks.onSegmentInput("dot", pt, false);
-            if (res && res.matched) {
-              lockedUntilUp = !res.continueHold;
-              holdingMultiNote = !!res.continueHold;
-            }
+            // 점획은 누르는 순간 판정하고, 이 획은 더 이상 판정에 쓰지 않습니다
+            strokeJudged = true;
+            callbacks.onSegmentInput("dot", pt, false);
+          } else if (expected) {
+            strokeDir = expected.dir;
           }
         } else if (mode === "charge") {
           var cx = window.Moshan.config.LOGICAL_WIDTH * 0.5;
@@ -133,55 +134,10 @@
         var mode = getMode();
         var cfg = window.Moshan.config;
 
-        trail.push({ x: pt.x, y: pt.y, alpha: 1 });
-        if (trail.length > 28) trail.shift();
+        // 슬라이드 판정은 하지 않고 궤적만 남깁니다
+        pushTrail(pt.x, pt.y);
 
-        if (mode === "playing" && !lockedUntilUp) {
-          var expected = callbacks.getExpectedSegment();
-          if (expected && expected.dir !== "dot") {
-            // 다단 꺾기 획(2·3구간)은 첫 구간부터 좁은 부채꼴을 씁니다
-            var isBend = holdingMultiNote || !expected.isLast;
-            var halfRad = fanHalfRad(isBend);
-            if (holdingMultiNote && lastMatchedDir && lastMatchedDir !== expected.dir) {
-              var stepDx = pt.x - lastX;
-              var stepDy = pt.y - lastY;
-              if (Math.hypot(stepDx, stepDy) > 2 && matchesTargetFan(stepDx, stepDy, lastMatchedDir, halfRad)) {
-                pivotX = pt.x;
-                pivotY = pt.y;
-              }
-            }
-
-            var dx = pt.x - pivotX;
-            var dy = pt.y - pivotY;
-            var dist = Math.hypot(dx, dy);
-            var minD = holdingMultiNote ? cfg.MIN_BEND_DIST : cfg.MIN_SWIPE_DIST;
-            var dirSpec = cfg.DIRS[expected.dir];
-            var ang = dirSpec ? Math.atan2(dy, dx) : 0;
-            var diff = dirSpec ? utils.angleDiffRad(ang, dirSpec.angle) : 0;
-
-            if (dirSpec && diff >= cfg.OPPOSITE_ANGLE_RAD && dist >= cfg.MIN_OPPOSITE_DIST) {
-              // ② 정반대 방향: 조금만 밀어도 엄격하게 끊고 손을 뗄 때까지 잠금(단일·꺾기 공통)
-              callbacks.onSegmentInput("wrong", pt, false);
-              lockedUntilUp = true;
-            } else if (dist >= minD) {
-              if (dirSpec && diff <= halfRad) {
-                // ① 정방향
-                var res = callbacks.onSegmentInput(expected.dir, pt, false);
-                if (res && res.matched) {
-                  lastMatchedDir = expected.dir;
-                  pivotX = pt.x;
-                  pivotY = pt.y;
-                  holdingMultiNote = !!res.continueHold;
-                  lockedUntilUp = !res.continueHold;
-                }
-              } else if (dist >= cfg.SIDE_WRONG_DIST) {
-                // ③ 옆방향: 흔들림은 봐주고 확실히 빗나갔을 때만 miss
-                callbacks.onSegmentInput("wrong", pt, false);
-                lockedUntilUp = true;
-              }
-            }
-          }
-        } else if (mode === "charge") {
+        if (mode === "charge") {
           var cx = cfg.LOGICAL_WIDTH * 0.5;
           var cy = cfg.LOGICAL_HEIGHT * 0.52;
           var ang = Math.atan2(pt.y - cy, pt.x - cx);
@@ -217,22 +173,30 @@
         if (primaryId !== e.pointerId) return;
         var mode = getMode();
         var cfg = window.Moshan.config;
+        var cancelled = e.type === "pointercancel";
 
-        if (mode === "playing" && holdingMultiNote) {
+        if (!cancelled && typeof e.clientX === "number" && typeof e.clientY === "number") {
+          var up = clientToLogical(canvas, e.clientX, e.clientY);
+          lastX = up.x;
+          lastY = up.y;
+        }
+
+        if (mode === "playing" && !cancelled) {
           var expected = callbacks.getExpectedSegment();
-          var dx = lastX - pivotX;
-          var dy = lastY - pivotY;
-          var dist = Math.hypot(dx, dy);
-          var allowReleaseHit = expected &&
-            expected.isLast &&
-            (expected.isLong || (dist >= cfg.MIN_RELEASE_DIST && matchesTargetFan(dx, dy, expected.dir, fanHalfRad(holdingMultiNote || !expected.isLast))));
-          if (allowReleaseHit) {
-            var res = callbacks.onSegmentInput(expected.dir, { x: lastX, y: lastY }, true);
-            if (!res || !res.matched) {
-              callbacks.onHoldRelease();
+          // 이번 획이 슬라이드 구간 위에서 시작됐고(점획 획·이미 판정한 획 제외) 목표가 그대로일 때만 판정
+          if (expected && expected.dir !== "dot" && !strokeJudged && strokeDir === expected.dir) {
+            var dx = lastX - startX;
+            var dy = lastY - startY;
+            var dist = Math.hypot(dx, dy);
+            if (dist >= cfg.MIN_SWIPE_DIST) {
+              strokeJudged = true;
+              if (matchesTargetFan(dx, dy, expected.dir, cfg.FAN_SINGLE_HALF_RAD)) {
+                callbacks.onSegmentInput(expected.dir, { x: lastX, y: lastY }, true);
+              } else {
+                // 반대 방향(≥120°)이거나 허용 각도(±45°) 밖 → 엄격하게 MISS
+                callbacks.onSegmentInput("wrong", { x: lastX, y: lastY }, true);
+              }
             }
-          } else {
-            callbacks.onHoldRelease();
           }
         } else if (mode === "charge" && chargeReady && lastY - startY < -55) {
           callbacks.onFlickLaunch(true);
@@ -241,9 +205,8 @@
 
         primaryId = null;
         prevAngle = null;
-        holdingMultiNote = false;
-        lockedUntilUp = false;
-        lastMatchedDir = null;
+        strokeDir = null;
+        strokeJudged = false;
       }
 
       canvas.addEventListener("pointerup", onUp);
