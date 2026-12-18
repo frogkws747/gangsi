@@ -131,7 +131,7 @@ pig: {
 | `js/lab/lab_audio.js` | 딸깍·착·스윽·미스 합성음. 본 게임에서는 `attachContext(ctx)`로 게임 AudioContext 공유 |
 | `js/engine/feel_bridge.js` (`Moshan.engine.feel`) | 본 게임 연결 다리. `GangsiLab`이 없으면 `enabled=false`로 기존 판정 유지 |
 
-로드 순서(index.html): `… map_renderer.js → lab_core → lab_audio → lab_judge → lab_fx → feel_bridge.js → app.js`
+로드 순서(index.html): `… map_renderer.js → map_fx.js(마을 HD-2D 연출, render 감싸기) → lab_core → lab_audio → lab_judge → lab_fx → feel_bridge.js → app.js`
 
 ### 5-2. 판정 규칙 (본 게임)
 - 슬라이드 획(단획·장획·ㄱ/ㄴ·ㄷ/ㄹ·대각·V/ㅅ/Z)은 **한 번에 이어 긋고, 마지막 구간의 박자(`segments[last].time`)에 손을 뗀 순간** 판정합니다. 구간마다 떼지 않습니다.
