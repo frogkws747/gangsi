@@ -18,7 +18,7 @@
   var stroke = null;
   var attachedCtx = null;
 
-  // 판정 폭은 연습실 값(기본 ±60/±120/±180ms)을 config 에도 반영해 가이드 반짝임과 맞춘다
+  // 판정 폭은 연습실 값(기본 ±80/±150/±230ms)을 config 에도 반영해 가이드 반짝임과 맞춘다
   if (enabled) {
     cfg.JUDGE_PERFECT_SEC = L.settings.perfectMs / 1000;
     cfg.JUDGE_GREAT_SEC = L.settings.greatMs / 1000;
@@ -118,6 +118,8 @@
       };
       var tr = L.judge.createTracker(spec);
       L.judge.feed(tr, pt.x, pt.y);
+      L.fire.begin(gates, tr.points);
+      L.fire.move(pt.x, pt.y);
       stroke = { noteId: note.id, tracker: tr, ideal: gates, lastX: pt.x, lastY: pt.y, lastTs: 0, speed: 0, lastMoveMs: performance.now() };
     },
 
@@ -132,6 +134,7 @@
       stroke.lastTs = ts;
       stroke.lastMoveMs = performance.now();
       L.judge.feed(stroke.tracker, pt.x, pt.y);
+      L.fire.move(pt.x, pt.y);
       if (ensureAudio()) L.audio.setBrushSpeed(stroke.speed);
       return stroke.tracker.idx;
     },
@@ -141,6 +144,7 @@
     },
 
     cancelStroke: function () {
+      if (stroke) L.fire.cancel();
       stroke = null;
       if (enabled) L.audio.setBrushSpeed(0);
     },
@@ -149,10 +153,14 @@
     finishStroke: function (pt, errMs) {
       if (!stroke) return null;
       var s = stroke;
-      api.cancelStroke();
+      stroke = null;
+      if (enabled) L.audio.setBrushSpeed(0);
       L.judge.feed(s.tracker, pt.x, pt.y);
-      if (L.pathLength(s.tracker.points) < cfg.MIN_SWIPE_DIST) return null;
-      if (Math.abs(errMs) > cfg.JUDGE_MISS_SEC * 1000) return null;
+      L.fire.move(pt.x, pt.y);
+      if (L.pathLength(s.tracker.points) < cfg.MIN_SWIPE_DIST || Math.abs(errMs) > cfg.JUDGE_MISS_SEC * 1000) {
+        L.fire.cancel();
+        return null;
+      }
       var shape = L.judge.shapeResult(s.tracker);
       var res = L.judge.finalJudge(errMs, shape);
       res.points = s.tracker.points;
@@ -173,6 +181,7 @@
       if (g === "PERFECT") L.fx.burst(pt.x, pt.y, Math.round(st.particles * 0.3 * cm), 0.9, "#ffd457");
       L.fx.flash(0.5 * gf * cm);
       if (res.points && res.ideal) L.fx.snap(res.points, res.ideal, g, gf * cm);
+      L.fire.end(true); // 본게임은 판정 글씨를 따로 띄우므로 불만 끝까지 태운다
       if (ensureAudio() && !M.state.muted) L.audio.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
       vibrate(Math.round(10 + 14 * gf * cm));
       api.timingText(res);
@@ -182,6 +191,9 @@
       if (!enabled) return;
       if (res && res.points && res.ideal) L.fx.snap(res.points, res.ideal, "MISS", 0);
       if (pt) L.fx.burst(pt.x, pt.y, 4, 0.4, "#6b5d50");
+      L.fire.end(false);
+      if (pt) L.fx.shatter(pt.x, pt.y);
+      L.fx.danger();
       if (ensureAudio() && !M.state.muted) L.audio.playMiss();
       vibrate([8, 40, 8]);
       if (res) api.timingText(res);

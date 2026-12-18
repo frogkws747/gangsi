@@ -131,6 +131,8 @@
     var beats = L.settings.strokeBeats[strokeId] || 1;
     var tr = judge.createTracker(L.STROKES[strokeId]);
     judge.feed(tr, pt.x, pt.y, tDown);
+    L.fire.begin(L.STROKES[strokeId].path, tr.points);
+    L.fire.move(pt.x, pt.y);
     active = {
       pointerId: e.pointerId,
       tracker: tr,
@@ -160,6 +162,7 @@
         speedSm = speedSm * 0.6 + speed * 0.4;
       }
       judge.feed(active.tracker, pt.x, pt.y, audio.eventTime(ev) - L.settings.offsetMs / 1000);
+      L.fire.move(pt.x, pt.y);
       active.lastX = pt.x;
       active.lastY = pt.y;
       active.lastTs = ev.timeStamp;
@@ -173,11 +176,16 @@
     var a = active;
     active = null;
     audio.setBrushSpeed(0);
-    if (e.type === "pointercancel") return;
+    if (e.type === "pointercancel") {
+      L.fire.cancel();
+      return;
+    }
     var pt = toBoard(e);
     var tUp = audio.eventTime(e) - L.settings.offsetMs / 1000;
     judge.feed(a.tracker, pt.x, pt.y, tUp);
+    L.fire.move(pt.x, pt.y);
     if (L.pathLength(a.tracker.points) < 20) {
+      L.fire.cancel();
       L.ui.toast("톡 누르기 말고, 쭉 그어 주세요");
       return;
     }
@@ -222,13 +230,20 @@
     } else {
       fx.snap(a.tracker.points, ideal, "MISS", 0);
       fx.burst(pt.x, pt.y, 4, 0.4, "#6b5d50");
+      fx.shatter(pt.x, pt.y);
+      fx.danger();
       audio.playMiss();
       L.ui.vibrate([8, 40, 8]);
     }
 
     var sub = (res.errMs > 0 ? "+" : "") + Math.round(res.errMs) + "ms " + (res.errMs > 0 ? "늦음" : "빠름");
     if (res.reason) sub += " · " + res.reason;
-    fx.popup(g, sub, L.GRADE_COLOR[g], g === "PERFECT" ? 1.1 : 1, 270, 300);
+    if (g !== "MISS") {
+      L.fire.end(true, { text: g, sub: sub, scale: g === "PERFECT" ? 1.1 : 1 });
+    } else {
+      L.fire.end(false);
+      fx.popup(g, sub, L.GRADE_COLOR[g], 1, 270, 300);
+    }
     if (g !== "MISS" && combo > 0 && combo % 10 === 0) {
       fx.popup(combo + " 콤보!", "", "#ffb347", 1.2, 270, 215);
     }

@@ -8,10 +8,10 @@
     LOGICAL_WIDTH: 540,
     LOGICAL_HEIGHT: 960,
 
-    // v8: 손맛 실험실 기본값(±60/±120/±180ms). 연습실에서 바꾸면 feel_bridge.js 가 덮어씀
-    JUDGE_PERFECT_SEC: 0.06,
-    JUDGE_GREAT_SEC: 0.12,
-    JUDGE_GOOD_SEC: 0.18,
+    // v9: 손맛 실험실 기본값(±80/±150/±230ms). 연습실에서 바꾸면 feel_bridge.js 가 덮어씀
+    JUDGE_PERFECT_SEC: 0.08,
+    JUDGE_GREAT_SEC: 0.15,
+    JUDGE_GOOD_SEC: 0.23,
     JUDGE_MISS_SEC: 0.40,
 
     // 방향 판정 허용 반각: 단일 획 ±45° / 연속 꺾기 획 ±38°(앞 구간 부채꼴과 겹치지 않게)

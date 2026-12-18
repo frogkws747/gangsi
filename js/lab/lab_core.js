@@ -14,11 +14,11 @@
   // 슬라이더 기본값 (설정 복사 JSON 의 원본)
   L.DEFAULTS = {
     bpm: 100,
-    perfectMs: 60,
-    greatMs: 120,
-    goodMs: 180,
+    perfectMs: 80,
+    greatMs: 150,
+    goodMs: 230,
     offsetMs: 0,
-    gateRadius: 34,
+    gateRadius: 40,
     cornerMult: 1.7,
     hitstopMs: 60,
     shakePx: 6,
@@ -52,6 +52,13 @@
           }
         }
       }
+      // 예전 빡빡한 기본값이 그대로 저장돼 있으면 새 기본값(넉넉하게)으로 바꾼다
+      if (s.perfectMs === 60 && s.greatMs === 120 && s.goodMs === 180) {
+        s.perfectMs = L.DEFAULTS.perfectMs;
+        s.greatMs = L.DEFAULTS.greatMs;
+        s.goodMs = L.DEFAULTS.goodMs;
+      }
+      if (s.gateRadius === 34) s.gateRadius = L.DEFAULTS.gateRadius;
     } catch (e) {
       // 저장소를 못 쓰는 브라우저(시크릿 탭 등)는 기본값으로 진행
     }

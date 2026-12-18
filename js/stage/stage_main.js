@@ -283,6 +283,7 @@
   }
 
   function resolveMiss(n, reason, res, pt, points) {
+    L.fire.end(false);
     n.state = "miss";
     n.result = res || { grade: "MISS", errMs: 0, reason: reason };
     counts.MISS++;
@@ -291,6 +292,10 @@
     $("hud-combo").textContent = "0";
     if (points) fx.snap(points, L.STROKES[n.strokeId].path, "MISS", 0);
     if (pt) fx.burst(pt.x, pt.y, 4, 0.4, "#6b5d50");
+    var path = L.STROKES[n.strokeId].path;
+    var mp = pt || path[path.length - 1];
+    fx.shatter(mp.x, mp.y);
+    fx.danger();
     la.playMiss();
     vibrate([8, 40, 8]);
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, 300);
@@ -300,7 +305,8 @@
     var e = Math.round(res.errMs);
     var sub = (e > 0 ? "+" : "") + e + "ms " + (e > 0 ? "늦음" : "빠름");
     if (res.reason) sub += " · " + res.reason;
-    fx.popup(g, sub, L.GRADE_COLOR[g], g === "PERFECT" ? 1.1 : 1, 270, 300);
+    // 불이 끝까지 타서 스파크와 만나는 순간 불꽃 글씨로
+    L.fire.end(true, { text: g, sub: sub, scale: g === "PERFECT" ? 1.1 : 1 });
   }
 
   // ---------- 입력 ----------
@@ -318,6 +324,8 @@
     var pt = toBoard(e);
     var tr = judge.createTracker(L.STROKES[n.strokeId]);
     judge.feed(tr, pt.x, pt.y, judgeT(e));
+    L.fire.begin(L.STROKES[n.strokeId].path, tr.points);
+    L.fire.move(pt.x, pt.y);
     drawing = { note: n, tracker: tr, pointerId: e.pointerId, lastX: pt.x, lastY: pt.y, lastTs: e.timeStamp, speed: 0, lastMoveMs: performance.now() };
   }
 
@@ -334,6 +342,7 @@
         drawing.speed = drawing.speed * 0.6 + (L.dist(drawing.lastX, drawing.lastY, pt.x, pt.y) / dtMs) * 1000 * 0.4;
       }
       judge.feed(drawing.tracker, pt.x, pt.y, judgeT(ev));
+      L.fire.move(pt.x, pt.y);
       drawing.lastX = pt.x;
       drawing.lastY = pt.y;
       drawing.lastTs = ev.timeStamp;
@@ -347,17 +356,24 @@
     var d = drawing;
     drawing = null;
     la.setBrushSpeed(0);
-    if (e.type === "pointercancel" || mode !== "playing") return;
     var n = d.note;
-    if (n.state !== "pending") return; // 이미 놓친 획
+    if (e.type === "pointercancel" || mode !== "playing" || n.state !== "pending") {
+      L.fire.cancel(); // 이미 놓친 획 등
+      return;
+    }
     var pt = toBoard(e);
     var tUp = judgeT(e);
     judge.feed(d.tracker, pt.x, pt.y, tUp);
+    L.fire.move(pt.x, pt.y);
     var len = L.pathLength(d.tracker.points);
-    if (len < 20) return; // 톡 스친 것은 무시
+    if (len < 20) {
+      L.fire.cancel(); // 톡 스친 것은 무시
+      return;
+    }
     var errMs = (tUp - n.t1) * 1000;
     if (errMs < -400) {
       if (len > 80) resolveMiss(n, "너무 일찍 뗐어요", null, pt, d.tracker.points);
+      else L.fire.cancel();
       return;
     }
     var shape = judge.shapeResult(d.tracker);
