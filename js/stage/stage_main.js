@@ -89,6 +89,13 @@
 
   // ---------- 음악 ----------
   function loadMusic() {
+    S.stems.load(song.stems).then(function (ok) {
+      if (ok) $("load-status").textContent = "준비 완료! 소리를 켜고 시작하세요";
+      else loadOriginal();
+    });
+  }
+
+  function loadOriginal() {
     fetch(song.url)
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -106,10 +113,11 @@
   function decodeMusic() {
     return new Promise(function (resolve, reject) {
       if (musicBuf) return resolve(musicBuf);
+      if (S.stems.has()) return S.stems.decode(actx).then(resolve, reject);
       if (!musicData) return reject(new Error("음악이 아직 안 왔어요"));
       S.clips.decodeBuffer(actx, musicData).then(resolve, reject);
     }).then(function (b) {
-      musicBuf = b;
+      if (b !== true) musicBuf = b; // true = 나눈 음원으로 준비됨
       return b;
     });
   }
@@ -122,6 +130,7 @@
       } catch (e) {}
     });
     scheduled = [];
+    S.stems.stop();
     if (musicSrc) {
       try {
         musicSrc.stop();
@@ -170,14 +179,18 @@
     S.clips.hideAll();
 
     stopMusic();
-    musicSrc = actx.createBufferSource();
-    musicSrc.buffer = musicBuf;
     musicGain = actx.createGain();
     musicGain.gain.value = 0.9;
-    musicSrc.connect(musicGain);
     musicGain.connect(actx.destination);
     songStart = actx.currentTime + 0.25;
-    musicSrc.start(songStart);
+    if (S.stems.ready()) {
+      S.stems.start(actx, songStart, musicGain);
+    } else {
+      musicSrc = actx.createBufferSource();
+      musicSrc.buffer = musicBuf;
+      musicSrc.connect(musicGain);
+      musicSrc.start(songStart);
+    }
     scheduled = S.clips.schedule(actx, chart, songStart, musicGain);
 
     buildTimeline();
@@ -288,6 +301,7 @@
     vibrate(Math.round(10 + 14 * gf * cm));
     popupResult(g, res);
     S.neon.kick(gf * cm);
+    S.stems.setLead(true, actx); // 성공 → 내 연주(베이스+멜로디)가 다시 울림
     if (combo % 10 === 0) {
       fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, 215);
       S.neon.burst();
@@ -310,6 +324,7 @@
     fx.danger();
     la.playMiss();
     S.neon.missHit();
+    S.stems.setLead(false, actx); // 놓침 → 내 연주가 쑥 빠짐
     vibrate([8, 40, 8]);
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, 300);
   }
@@ -410,6 +425,7 @@
       secIdx = sec.index;
       $("hud-phase").textContent = sec.type === "dance" ? "🕺 " + sec.name : sec.phase + "페이즈 · " + sec.name;
       if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, 470);
+      else S.stems.setLead(true, actx); // 댄스 구간은 곡 전체가 나오게
     }
     S.clips.update(t, chart);
     S.neon.update(t);
@@ -636,7 +652,7 @@
 
   resize();
   S.clips.setup($("clip-layer"), $("dance-label"));
-  S.neon.load(["./assets/stage/neon_dance.mp4", "./assets/stage/neon_bagua.jpg"]);
+  S.neon.load(song.backgrounds || []);
   loadMusic();
   requestAnimationFrame(frame);
 })();

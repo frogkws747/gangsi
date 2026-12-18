@@ -12,6 +12,10 @@
     id: "gravity_anchor",
     title: "Gravity Anchor",
     url: "./assets/stage/gravity_anchor.mp3",
+    // AI 로 나눈 음원: 드럼+보컬(항상) / 베이스+멜로디(내 연주 = 키음). 못 받으면 url 원곡으로
+    stems: { backing: "./assets/stage/ga_backing.mp3", lead: "./assets/stage/ga_lead.mp3" },
+    // 곡마다 바뀌는 플레이 배경(영상 mp4 / 그림 jpg). 몇 마디마다 네온처럼 꺼졌다 켜지며 번갈아 나옴
+    backgrounds: ["./assets/stage/neon_dance.mp4", "./assets/stage/neon_bagua.jpg"],
     // 영상 클립(소리 없음). fit: cover = 화면 꽉 / contain = 가로 영상을 잘리지 않게
     clips: {
       solo: { src: "./assets/stage/jiangshi_solo.mp4", fit: "cover" },
