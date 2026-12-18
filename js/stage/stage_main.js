@@ -60,9 +60,13 @@
     offY = (viewH - L.BOARD_H * scale) / 2;
   }
 
+  // 부적판(획 입력 자리)을 화면 아래쪽으로 내린 만큼. 획 좌표는 그대로 두고 그릴 때·터치 받을 때만 옮긴다
+  var PAPER_DY = 250;
+  L.fire.shiftY = PAPER_DY;
+
   function toBoard(e) {
     var r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale };
+    return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale - PAPER_DY };
   }
 
   // ---------- 시간 ----------
@@ -138,6 +142,7 @@
     }
     // 폰 자동재생 잠금 풀기: 터치 순간에 모든 클립을 한 번 재생했다 멈춤
     S.clips.prewarm();
+    S.neon.prewarm();
     mode = "loading";
     $("btn-start").disabled = true;
     $("btn-retry").disabled = true;
@@ -152,6 +157,7 @@
 
   function begin() {
     chart = S.buildChart(song);
+    S.neon.build(chart);
     cur = 0;
     drawing = null;
     combo = 0;
@@ -187,6 +193,7 @@
   function quit(msg) {
     stopMusic();
     S.clips.hideAll();
+    S.neon.pauseAll();
     S.clips.pauseAll();
     drawing = null;
     la.setBrushSpeed(0);
@@ -200,6 +207,7 @@
   function finish() {
     stopMusic();
     S.clips.hideAll();
+    S.neon.pauseAll();
     S.clips.pauseAll();
     mode = "result";
     $("hud").classList.add("hidden");
@@ -279,7 +287,11 @@
     la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
     vibrate(Math.round(10 + 14 * gf * cm));
     popupResult(g, res);
-    if (combo % 10 === 0) fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, 215);
+    S.neon.kick(gf * cm);
+    if (combo % 10 === 0) {
+      fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, 215);
+      S.neon.burst();
+    }
   }
 
   function resolveMiss(n, reason, res, pt, points) {
@@ -297,6 +309,7 @@
     fx.shatter(mp.x, mp.y);
     fx.danger();
     la.playMiss();
+    S.neon.missHit();
     vibrate([8, 40, 8]);
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, 300);
   }
@@ -399,6 +412,7 @@
       if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, 470);
     }
     S.clips.update(t, chart);
+    S.neon.update(t);
 
     // 놓친 획 정리: 마지막 박 + GOOD 폭이 지나면 MISS (그리는 중이면 0.4초까지 기다림)
     while (cur < chart.notes.length) {
@@ -447,6 +461,7 @@
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, viewW, viewH);
+    if (mode === "playing") S.neon.draw(ctx, t, viewW, viewH, bounce);
   }
 
   function drawPaper(bounce, phase) {
@@ -560,6 +575,8 @@
     var sh = fx.getShake();
     ctx.translate(offX + sh.x * scale, offY + sh.y * scale);
     ctx.scale(scale, scale);
+    ctx.save();
+    ctx.translate(0, PAPER_DY);
     drawPaper(bounce, phase);
 
     if (mode === "playing") {
@@ -571,7 +588,7 @@
         ctx.textAlign = "center";
         ctx.font = "700 18px sans-serif";
         ctx.fillStyle = "#fbf4e2";
-        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, 700);
+        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, 252);
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);
@@ -579,7 +596,8 @@
       }
     }
     fx.drawWorld(ctx);
-    fx.drawPopups(ctx);
+    ctx.restore();
+    fx.drawPopups(ctx); // 판정 글씨는 부적판 위쪽 빈 곳(네온 앞)에
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fx.drawFlash(ctx, viewW, viewH);
   }
@@ -613,11 +631,12 @@
     getMode: function () { return mode; },
     shownClip: function () { return S.clips.shown(); },
     clipTime: function (id) { return S.clips.time(id); },
-    boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + y * scale }; }
+    boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + (y + PAPER_DY) * scale }; }
   };
 
   resize();
   S.clips.setup($("clip-layer"), $("dance-label"));
+  S.neon.load(["./assets/stage/neon_dance.mp4", "./assets/stage/neon_bagua.jpg"]);
   loadMusic();
   requestAnimationFrame(frame);
 })();

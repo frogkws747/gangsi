@@ -16,6 +16,18 @@
   var sparks = [];     // 줄무늬 스파크
   var embers = [];     // 위로 날리는 불씨
   var texts = [];      // 불꽃 글씨
+  var rings = [];      // 충격파 링
+  var crackleAcc = 0;
+
+  function sfx(name, a) {
+    if (L.sfx && L.sfx[name]) L.sfx[name](a);
+  }
+
+  // 충격파: r0→r1 로 퍼지며 두께가 얇아진다
+  function ring(x, y, r1, max, w, color, delay) {
+    rings.push({ x: x, y: y, r1: r1, max: max, w: w, color: color, life: -(delay || 0) });
+    if (rings.length > 24) rings.shift();
+  }
 
   function radius() {
     return Math.max(30, (L.settings.gateRadius || 40) * 1.25);
@@ -80,6 +92,8 @@
           for (var j = cur.reached; j <= k; j++) {
             var cj = cur.cps[j];
             sparkBurst(cj.x, cj.y, 7 + j, 0.55 + j * 0.05);
+            ring(cj.x, cj.y, 30 + j * 2, 0.2, 5, "#ffd36a");
+            sfx("tick", j);
           }
           cur.reached = k + 1;
           break;
@@ -120,6 +134,7 @@
       sparks.length = 0;
       embers.length = 0;
       texts.length = 0;
+      rings.length = 0;
     }
   };
 
@@ -131,6 +146,14 @@
       var f = cur.reached / CELLS;
       var target = len * Math.pow(f, 1.7); // 끝으로 갈수록 빨리 따라붙는다
       cur.front += (target - cur.front) * Math.min(1, dt * 8);
+      // 타는 길이에 비례해서 "타닥"
+      if (cur.front > 4) {
+        crackleAcc += dt * (8 + 26 * f);
+        while (crackleAcc >= 1) {
+          crackleAcc -= Math.random() < 0.5 ? 1 : 0.6;
+          sfx("crackle");
+        }
+      }
       if (cur.front > 4 && Math.random() < 0.9) {
         var burnt = cut(cur.user, cur.front);
         var p = burnt[Math.floor(Math.random() * burnt.length)];
@@ -146,7 +169,12 @@
           var e = tr.pts[tr.pts.length - 1];
           sparkBurst(e.x, e.y, 34, 1.2);
           for (var q = 0; q < 14; q++) ember(e.x, e.y);
-          if (tr.label) L.fire.text(tr.label, e.x, e.y);
+          // 충격파 3겹: 하얀 섬광 → 큰 링 → 뒤따르는 주황 링
+          ring(e.x, e.y, 0, 0.12, 0, "flash");
+          ring(e.x, e.y, 190, 0.38, 16, "#fff6d8");
+          ring(e.x, e.y, 120, 0.42, 10, "#ff8a1f", 0.06);
+          sfx("whoosh", tr.label && tr.label.scale > 1 ? 1.4 : 1);
+          if (tr.label) L.fire.text(tr.label, e.x, e.y + (L.fire.shiftY || 0));
           tr.mode = "glow";
           tr.t = 0;
         }
@@ -159,6 +187,10 @@
       } else if (tr.t > 0.45) {
         trails.splice(i, 1);
       }
+    }
+    for (i = rings.length - 1; i >= 0; i--) {
+      rings[i].life += dt;
+      if (rings[i].life >= rings[i].max) rings.splice(i, 1);
     }
     for (i = sparks.length - 1; i >= 0; i--) {
       var s = sparks[i];
@@ -271,6 +303,29 @@
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
+    for (i = 0; i < rings.length; i++) {
+      var rg = rings[i];
+      if (rg.life < 0) continue;
+      var rt = rg.life / rg.max;
+      var ease = 1 - Math.pow(1 - rt, 3);
+      if (rg.color === "flash") {
+        var fg = ctx.createRadialGradient(rg.x, rg.y, 0, rg.x, rg.y, 70);
+        fg.addColorStop(0, "rgba(255,255,255," + (1 - rt).toFixed(3) + ")");
+        fg.addColorStop(1, "rgba(255,200,120,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, 70, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, 1 - rt);
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = Math.max(0.5, rg.w * (1 - rt));
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, 6 + rg.r1 * ease, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     for (i = 0; i < sparks.length; i++) {
       var s = sparks[i];
       var t = s.life / s.max;

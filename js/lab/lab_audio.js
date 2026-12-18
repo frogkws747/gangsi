@@ -126,6 +126,15 @@
     getContext: function () {
       return ensure();
     },
+    // 추가 효과음(lab_sfx.js)이 같은 출력·노이즈를 쓰도록 공유
+    getMaster: function () {
+      ensure();
+      return master;
+    },
+    getNoise: function () {
+      ensure();
+      return noiseBuf;
+    },
     isRunning: function () {
       return running;
     },
