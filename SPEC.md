@@ -116,4 +116,37 @@ pig: {
 ### 4-4. 금지·규칙
 - 순수 HTML5 Canvas 2D + Vanilla JS만 사용(`import`/`export`, 외부 CDN, PixiJS/WebGL, 프레임워크 금지).
 - `brush_art.js`·`songs.js`·`input.js`·`talisman_renderer.js`·`audio.js`·`stage_renderer.js`는 수정하지 않습니다.
+  (예외: v8 손맛 적용 때 사용자 승인으로 `input.js`·`talisman_renderer.js`·`audio.js`에 5장의 **추가형** 변경만 넣었습니다.)
 - 수정하는 모든 파일은 700줄 미만 유지.
+
+## 5. v8 추가: 손맛 연습실(lab.html) + 본 게임 손맛 판정
+
+### 5-1. 파일
+| 파일 | 역할 |
+| --- | --- |
+| `lab.html`, `css/lab.css`, `js/lab/lab_ui.js`, `js/lab/lab_main.js` | 손맛 연습실(튜토리얼·지연 보정·슬라이더·설정 JSON 복사). 타이틀 `#btn-lab`에서 진입 |
+| `js/lab/lab_core.js` (`window.GangsiLab`) | 설정값(`localStorage` 키 `gangsi_lab_settings_v1`)·연습 획·기하 도우미 — **연습실과 본 게임이 공유** |
+| `js/lab/lab_judge.js` | 박자 등급·관문 추적·방향 순서·최종 판정 — 공유 |
+| `js/lab/lab_fx.js` | 히트스톱·흔들림·먹물·보정 획·번쩍임·글씨 — 공유 |
+| `js/lab/lab_audio.js` | 딸깍·착·스윽·미스 합성음. 본 게임에서는 `attachContext(ctx)`로 게임 AudioContext 공유 |
+| `js/engine/feel_bridge.js` (`Moshan.engine.feel`) | 본 게임 연결 다리. `GangsiLab`이 없으면 `enabled=false`로 기존 판정 유지 |
+
+로드 순서(index.html): `… map_renderer.js → lab_core → lab_audio → lab_judge → lab_fx → feel_bridge.js → app.js`
+
+### 5-2. 판정 규칙 (본 게임)
+- 슬라이드 획(단획·장획·ㄱ/ㄴ·ㄷ/ㄹ·대각·V/ㅅ/Z)은 **한 번에 이어 긋고, 마지막 구간의 박자(`segments[last].time`)에 손을 뗀 순간** 판정합니다. 구간마다 떼지 않습니다.
+- 박자 등급: |차이| ≤ PERFECT(60ms) / GREAT(120ms) / GOOD(180ms), 그 밖 MISS. ±`JUDGE_MISS_SEC`(0.40s) 밖의 릴리즈는 무시(스친 획).
+- 모양: 가이드 꼭짓점(`talismanRenderer.getGuideNodes(note)`)을 시작·꺾임·끝 관문으로 순서대로 통과(꺾임 관문 1.7배) + 방향 순서(그 획의 방향들만 ±38°로 보고 둥근 모서리는 무시).
+  둘 다 맞으면 그대로, 하나만 맞으면 한 단계↓(GOOD 아래로는 안 깎음), 둘 다 틀리면 MISS.
+- 점획(●)은 기존처럼 누르는 순간 판정하되 등급은 같은 3단 폭을 씁니다.
+- 점수: PERFECT 100 / GREAT 80 / GOOD 60. 정확도: `(P + GREAT×0.85 + GOOD×0.65) / 전체 구간`. `state.greatCount` 추가.
+- 지연 보정: 연습실에서 저장한 `offsetMs`가 있으면 시작 시 `state.syncOffsetMs`로 사용(슬라이더 −200~+300ms).
+
+### 5-3. 추가된 계약 (기존 시그니처는 그대로)
+- `Moshan.engine.audio.getContext()` → 현재 AudioContext(없으면 null)
+- `Moshan.engine.talismanRenderer.getGuideNodes(note)` → 화면 가이드와 같은 꼭짓점 `[{x,y}]`
+- `Moshan.engine.input.bind`의 선택 콜백: `onStrokeStart(pt, ts)`, `onStrokeMove(pt, ts)`, `onStrokeRelease(pt, ts)`, `onStrokeCancel()`. `onStrokeRelease`가 없으면 v5 부채꼴 판정 그대로.
+- 가이드 표시: 슬라이드 획은 마지막 구간 박자 + 0.42s까지 유지.
+
+### 5-4. 캐시
+- 본 게임 로컬 CSS/JS는 `?v=8`, 실험실 공유 모듈과 lab.html 참조는 `?v=2`.

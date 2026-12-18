@@ -95,7 +95,7 @@
       var name = document.createElement("span");
       name.textContent = L.STROKES[id].label;
       var sel = document.createElement("select");
-      [1, 2].forEach(function (b) {
+      [1, 2, 3, 4].forEach(function (b) {
         var o = document.createElement("option");
         o.value = b;
         o.textContent = b + "박";

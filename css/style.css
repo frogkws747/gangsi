@@ -397,6 +397,17 @@ html, body {
   box-shadow: 0 2px 0 #3f6b26;
 }
 
+/* v8: 손맛 연습실(lab.html) 링크 버튼 */
+.btn-lab {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  margin-bottom: 8px;
+  color: #1e1812;
+  background: linear-gradient(180deg, #ffe08a, #f3b73c);
+  box-shadow: 0 4px 0 #9a6a14;
+}
+
 /* ── 3단계: 모산리 마을 UI ── */
 .village-ui {
   position: absolute;

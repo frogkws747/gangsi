@@ -130,7 +130,7 @@
     var b0 = Math.round(audio.beatPos(tDown));
     var beats = L.settings.strokeBeats[strokeId] || 1;
     var tr = judge.createTracker(L.STROKES[strokeId]);
-    judge.feed(tr, pt.x, pt.y);
+    judge.feed(tr, pt.x, pt.y, tDown);
     active = {
       pointerId: e.pointerId,
       tracker: tr,
@@ -159,7 +159,7 @@
         var speed = (d / dtMs) * 1000;
         speedSm = speedSm * 0.6 + speed * 0.4;
       }
-      judge.feed(active.tracker, pt.x, pt.y);
+      judge.feed(active.tracker, pt.x, pt.y, audio.eventTime(ev) - L.settings.offsetMs / 1000);
       active.lastX = pt.x;
       active.lastY = pt.y;
       active.lastTs = ev.timeStamp;
@@ -175,15 +175,18 @@
     audio.setBrushSpeed(0);
     if (e.type === "pointercancel") return;
     var pt = toBoard(e);
-    judge.feed(a.tracker, pt.x, pt.y);
+    var tUp = audio.eventTime(e) - L.settings.offsetMs / 1000;
+    judge.feed(a.tracker, pt.x, pt.y, tUp);
     if (L.pathLength(a.tracker.points) < 20) {
       L.ui.toast("톡 누르기 말고, 쭉 그어 주세요");
       return;
     }
-    var tUp = audio.eventTime(e) - L.settings.offsetMs / 1000;
     var errMs = (tUp - audio.beatTime(a.targetBeat)) * 1000;
     var shape = judge.shapeResult(a.tracker);
-    var res = judge.finalJudge(errMs, shape);
+    var beatErrs = judge.beatGateErrors(a.tracker, function (at) {
+      return audio.beatTime(a.startBeat + at * a.beats);
+    });
+    var res = judge.finalJudge(errMs, shape, beatErrs);
     applyResult(res, a, pt);
   }
 
@@ -294,13 +297,31 @@
       ctx.fill();
       ctx.setLineDash(done ? [] : [7, 6]);
       ctx.lineWidth = gate.kind === "corner" ? 3 : 2;
-      ctx.strokeStyle = done ? "rgba(40,140,70,0.9)" : gate.kind === "corner" ? "rgba(198,43,34,0.75)" : "rgba(60,40,20,0.55)";
+      ctx.strokeStyle = done ? "rgba(40,140,70,0.9)" : gate.kind === "corner" ? "rgba(198,43,34,0.75)" : typeof gate.at === "number" ? "rgba(120,60,200,0.85)" : "rgba(60,40,20,0.55)";
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(60,40,20,0.7)";
-      ctx.fillText(String(g + 1), gate.x, gate.y - r - 12);
+      ctx.fillStyle = typeof gate.at === "number" ? "rgba(120,60,200,0.95)" : "rgba(60,40,20,0.7)";
+      var label = typeof gate.at === "number" ? "♪" : String(g + 1);
+      ctx.fillText(label, gate.x, gate.y + (gate.y < 470 ? -r - 12 : r + 14));
     }
     ctx.restore();
+
+    // 박자 관문(♪) 예고 원: 그 꼭짓점을 지나야 할 박자에 닫힘
+    if (active && audio.isRunning() && !calib) {
+      var bsec = audio.getBeatSec();
+      for (var q = active.tracker.idx; q < stroke.gates.length; q++) {
+        var bg = stroke.gates[q];
+        if (typeof bg.at !== "number") continue;
+        var Tq = audio.beatTime(active.startBeat + bg.at * active.beats);
+        var remq = (Tq - now) / bsec;
+        if (remq > 1 || remq < -0.3) continue;
+        ctx.beginPath();
+        ctx.arc(bg.x, bg.y, L.gateRadius(bg) * (1 + 1.8 * Math.max(0, remq)), 0, Math.PI * 2);
+        ctx.lineWidth = remq <= 0 ? 5 : 3;
+        ctx.strokeStyle = "rgba(140,70,230," + (0.4 + 0.5 * (1 - Math.max(0, remq))).toFixed(3) + ")";
+        ctx.stroke();
+      }
+    }
 
     // 예고 원
     if (!audio.isRunning() || calib) return;
@@ -386,7 +407,9 @@
       ctx.fillText(
         "관문 " + sh.passed + "/" + sh.total + (sh.gatesOk ? " ✓" : " ✗") +
           " · 방향 " + dirs + (sh.dirOk ? " ✓" : " ✗ (목표 " + want + ")") +
-          " · 최고 콤보 " + maxCombo,
+          (lastResult.beatErrs && lastResult.beatErrs.length
+            ? " · ♪ " + lastResult.beatErrs.map(function (v) { return v === null ? "×" : (v > 0 ? "+" : "") + Math.round(v); }).join("/") + "ms"
+            : " · 최고 콤보 " + maxCombo),
         270, 708
       );
     }

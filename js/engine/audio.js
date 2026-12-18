@@ -411,6 +411,11 @@
       stopActiveSource();
     },
 
+    // v8: 손맛 다리(feel_bridge.js)가 같은 AudioContext 로 착·스윽 소리를 내도록 공유
+    getContext: function () {
+      return ctx;
+    },
+
     getSongTime: function (syncOffsetMs) {
       if (!ctx) return 0;
       return ctx.currentTime - trackStartCtxTime - (syncOffsetMs || 0) / 1000;

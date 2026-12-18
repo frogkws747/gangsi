@@ -25,7 +25,10 @@
     particles: 18,
     vibrate: true,
     // 획마다 박자 수(손을 누른 박에서 몇 박 뒤에 떼야 하는지)
-    strokeBeats: { hline: 1, vline: 1, curve: 1, giyeok: 1, digeut: 2 }
+    strokeBeats: {
+      hline: 1, vline: 1, curve: 1, giyeok: 1, digeut: 2,
+      rieul: 2, vshape: 1, zigzag: 2, vital: 2, circle: 2, stairs: 2
+    }
   };
 
   function clone(o) {
@@ -45,7 +48,7 @@
         if (saved && saved.strokeBeats) {
           for (var id in s.strokeBeats) {
             var b = Number(saved.strokeBeats[id]);
-            if (b === 1 || b === 2) s.strokeBeats[id] = b;
+            if (b >= 1 && b <= 4 && Math.round(b) === b) s.strokeBeats[id] = b;
           }
         }
       }
@@ -143,15 +146,27 @@
   };
 
   // ---------- 연습 획 데이터 ----------
-  // dirs: 큰 방향 순서(R/L/U/D, 대각선은 검사에서 무시)
-  // gates: 순서대로 지나야 하는 관문. kind = start | corner | mid | end
-  function polyStroke(id, label, short, dirs, pts) {
-    var path = pts.map(function (p) { return { x: p[0], y: p[1] }; });
+  // dirs : 큰 방향 순서. 기본은 R/L/U/D(대각선 무시). 대각선 획은 axes 로 볼 방향을 지정
+  // gates: 순서대로 지나야 하는 관문. kind = start | corner | mid | peak | end
+  //        at 이 있는 관문은 "그 박자에 지나가야 하는" 박자 관문
+  //        at = 획 박자 수 중 몇 % 지점인가(0~1). 예) 2박 획의 at 0.5 = 출발 박 + 1박
+  var ANG = { R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2, UR: -Math.PI / 4, DR: Math.PI / 4, DL: (3 * Math.PI) / 4, UL: (-3 * Math.PI) / 4 };
+  function axes(list) {
+    return list.map(function (d) { return { d: d, a: ANG[d] }; });
+  }
+
+  function toPath(pts) {
+    return pts.map(function (p) { return { x: p[0], y: p[1] }; });
+  }
+
+  function polyStroke(id, label, short, dirs, pts, opt) {
+    opt = opt || {};
+    var path = toPath(pts);
     var gates = path.map(function (p, i) {
-      var kind = i === 0 ? "start" : i === path.length - 1 ? "end" : "corner";
+      var kind = i === 0 ? "start" : i === path.length - 1 ? "end" : opt.innerKind || "corner";
       return { x: p.x, y: p.y, kind: kind };
     });
-    return { id: id, label: label, short: short, dirs: dirs, path: path, gates: gates };
+    return { id: id, label: label, short: short, dirs: dirs, path: path, gates: gates, axes: opt.axes, axisTol: opt.axisTol };
   }
 
   function curveStroke(id, label, short, dirs, p0, c, p2) {
@@ -173,21 +188,78 @@
     return { id: id, label: label, short: short, dirs: dirs, path: path, gates: gates };
   }
 
+  // 심전도(바이탈): 평평 → 작은 혹 → 뾰족산(박자 관문) → 깊은 골 → 평평
+  function vitalStroke() {
+    var pts = [[100, 480], [200, 480], [222, 452], [244, 480], [290, 480], [310, 320], [335, 620], [358, 480], [440, 480]];
+    return {
+      id: "vital", label: "심전도 뾰족산", short: "심전도 ⩘", dirs: ["R", "U", "D", "U", "R"],
+      path: toPath(pts),
+      gates: [
+        { x: 100, y: 480, kind: "start" },
+        { x: 310, y: 320, kind: "peak", at: 0.5 },
+        { x: 335, y: 620, kind: "peak" },
+        { x: 440, y: 480, kind: "end" }
+      ]
+    };
+  }
+
+  // 지그재그(자잘한 굴곡): 산 4개, 꼭대기마다 반 박
+  function zigzagStroke() {
+    var pts = [];
+    for (var i = 0; i <= 8; i++) pts.push([110 + i * 40, i % 2 === 0 ? 520 : 440]);
+    var st = polyStroke("zigzag", "지그재그 잔물결", "지그재그 ⋀⋀", [], pts, { innerKind: "peak", axes: axes(["UR", "DR"]), axisTol: (30 * Math.PI) / 180 });
+    for (var k = 0; k < 8; k++) st.dirs.push(k % 2 === 0 ? "UR" : "DR");
+    for (var g = 1; g < st.gates.length - 1; g++) {
+      if (g % 2 === 1) st.gates[g].at = g / 8; // 꼭대기 4개: 획 길이의 1/8, 3/8, 5/8, 7/8 지점 박자
+    }
+    return st;
+  }
+
+  // 원: 맨 위에서 시계 방향 한 바퀴(길게 끄는 소리용)
+  function circleStroke() {
+    var cx = 270, cy = 470, r = 125;
+    var path = [];
+    for (var i = 0; i <= 48; i++) {
+      var a = -Math.PI / 2 + (i / 48) * Math.PI * 2;
+      path.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+    }
+    return {
+      id: "circle", label: "원 한 바퀴", short: "원 ○", dirs: ["R", "D", "L", "U", "R"], path: path,
+      gates: [
+        { x: cx, y: cy - r, kind: "start" },
+        { x: cx + r, y: cy, kind: "mid" },
+        { x: cx, y: cy + r, kind: "mid" },
+        { x: cx - r, y: cy, kind: "mid" },
+        { x: cx, y: cy - r, kind: "end" }
+      ]
+    };
+  }
+
   L.STROKES = {
     hline: polyStroke("hline", "가로 직선", "가로 ━", ["R"], [[120, 470], [420, 470]]),
     vline: polyStroke("vline", "세로 직선", "세로 ┃", ["D"], [[270, 320], [270, 620]]),
     curve: curveStroke("curve", "곡선", "곡선 ◡", ["R"], [120, 400], [270, 580], [420, 400]),
     giyeok: polyStroke("giyeok", "ㄱ 꺾기", "ㄱ", ["R", "D"], [[130, 340], [410, 340], [410, 600]]),
-    digeut: polyStroke("digeut", "ㄷ 꺾기", "ㄷ", ["L", "D", "R"], [[410, 340], [130, 340], [130, 600], [410, 600]])
+    digeut: polyStroke("digeut", "ㄷ 꺾기", "ㄷ", ["L", "D", "R"], [[410, 340], [130, 340], [130, 600], [410, 600]]),
+    rieul: polyStroke("rieul", "ㄹ 꺾기", "ㄹ", ["R", "D", "L", "D", "R"],
+      [[130, 330], [410, 330], [410, 470], [130, 470], [130, 610], [410, 610]], { innerKind: "peak" }),
+    vshape: polyStroke("vshape", "V 꺾기", "V", ["DR", "UR"], [[130, 350], [270, 590], [410, 350]],
+      { axes: axes(["DR", "UR"]), axisTol: (32 * Math.PI) / 180 }),
+    zigzag: zigzagStroke(),
+    vital: vitalStroke(),
+    circle: circleStroke(),
+    stairs: polyStroke("stairs", "계단 오르기", "계단 ⌐", ["R", "U", "R", "U", "R"],
+      [[110, 610], [220, 610], [220, 490], [330, 490], [330, 370], [440, 370]], { innerKind: "peak" })
   };
-  L.STROKE_ORDER = ["hline", "vline", "curve", "giyeok", "digeut"];
+  L.STROKE_ORDER = ["hline", "vline", "curve", "giyeok", "digeut", "rieul", "vshape", "zigzag", "vital", "circle", "stairs"];
 
-  L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓" };
+  L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓", UR: "↗", DR: "↘", DL: "↙", UL: "↖" };
 
   L.gateRadius = function (gate) {
     var s = L.settings;
     if (gate.kind === "corner") return s.gateRadius * s.cornerMult;
     if (gate.kind === "mid") return s.gateRadius * 1.2;
+    if (gate.kind === "peak") return s.gateRadius * 1.1;
     return s.gateRadius;
   };
 

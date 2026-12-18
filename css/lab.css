@@ -49,9 +49,12 @@ html, body {
 
 h1 {
   flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 select {
@@ -73,6 +76,7 @@ select {
   background: #f3c84c;
   color: #1e1812;
   cursor: pointer;
+  white-space: nowrap;
 }
 .big-btn.running { background: #c52a24; color: #fff; }
 .big-btn.ghost { background: transparent; color: #fbf4e2; border: 1px solid rgba(255, 255, 255, 0.3); }
@@ -84,10 +88,19 @@ select {
   gap: 6px;
   margin-top: 8px;
   pointer-events: auto;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.stroke-row::-webkit-scrollbar { display: none; }
 
 .stroke-btn {
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: 66px;
+  padding: 0 12px;
+  white-space: nowrap;
+  scroll-snap-align: start;
   min-height: 48px;
   font-size: 17px;
   font-weight: 800;
@@ -211,3 +224,18 @@ input[type="range"] {
   text-align: center;
 }
 #toast.show { opacity: 1; }
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: rgba(36, 25, 44, 0.9);
+  border: 1px solid rgba(243, 200, 76, 0.35);
+  color: #ffd457;
+  font-size: 22px;
+  font-weight: 900;
+  text-decoration: none;
+}

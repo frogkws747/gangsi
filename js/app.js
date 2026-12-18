@@ -9,6 +9,8 @@
   var talismanRenderer = window.Moshan.engine.talismanRenderer;
   var stageRenderer = window.Moshan.engine.stageRenderer;
   var mapRenderer = window.Moshan.engine.mapRenderer;
+  var feel = window.Moshan.engine.feel; // v8: 손맛 다리(관문 판정·히트스톱·먹물·착 소리)
+  var GRADE_SCORE = { PERFECT: 100, GREAT: 80, GOOD: 60 };
 
   var canvas = document.getElementById("game-canvas");
   var ctx = canvas.getContext("2d");
@@ -154,7 +156,7 @@
       showBanner("");
       elResultSummary.innerHTML =
         "<strong>" + currentSong.title + " (" + state.difficulty.toUpperCase() + ")</strong> · " +
-        "PERFECT " + state.perfectCount + " / GOOD " + state.goodCount + " / MISS " + state.missCount +
+        "PERFECT " + state.perfectCount + " / GREAT " + (state.greatCount || 0) + " / GOOD " + state.goodCount + " / MISS " + state.missCount +
         "<br/>강시 <strong>" + stageJiangshiCount + "마리</strong> 부착 · 춤 합류 <strong>" + stageAwakeCount + "마리</strong>";
       elResultBar.classList.remove("hidden");
       elVillageReturn.classList.toggle("hidden", !rivalFromVillage);
@@ -205,8 +207,10 @@
     state.score = 0;
     state.perfectCount = 0;
     state.goodCount = 0;
+    state.greatCount = 0;
     state.missCount = 0;
     state.overdrive = false;
+    feel.reset();
     gradeTier = 0;
     gradeFlashT = 0;
     gradeRect = null;
@@ -294,11 +298,59 @@
     note.failed = true;
     note.missDone = false;
     note.holdMissUntil = holdEndForNote(note);
+    if (feel.strokeNoteId() === note.id) feel.cancelStroke();
     state.combo = 0;
     elHudCombo.textContent = "0";
     showJudge("MISS", "miss");
     updateStrokeProgress(note.strokeId, "miss", 1);
     input.resetStrokeState();
+  }
+
+  // v8: 등급 하나를 구간에 기록(점수·개수). GREAT 는 PERFECT 와 GOOD 사이
+  function awardSegment(seg, grade) {
+    seg.hit = true;
+    seg.judge = grade.toLowerCase();
+    state.score += GRADE_SCORE[grade] || 60;
+    if (grade === "PERFECT") state.perfectCount++;
+    else if (grade === "GREAT") state.greatCount = (state.greatCount || 0) + 1;
+    else state.goodCount++;
+  }
+
+  function addCombo() {
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    elHudCombo.textContent = String(state.combo);
+  }
+
+  // v8: 이어 그린 슬라이드 획을 손 뗀 순간 한 번에 판정 (마지막 구간 박자 기준)
+  function handleStrokeRelease(pt, ts) {
+    var active = getActiveNote();
+    if (!active || active.failed || feel.strokeNoteId() !== active.id) {
+      feel.cancelStroke();
+      return;
+    }
+    var segs = active.segments;
+    var songTime = audio.getSongTime(state.syncOffsetMs) - feel.eventLagSec(ts);
+    var res = feel.finishStroke(pt, (songTime - segs[segs.length - 1].time) * 1000);
+    if (!res) {
+      active.segIndex = 0; // 박자 창 밖에서 스친 획은 무시
+      return;
+    }
+    if (res.grade === "MISS") {
+      failRemainingSegments(active);
+      feel.missFx(res, pt);
+      return;
+    }
+    for (var s = 0; s < segs.length; s++) {
+      if (!segs[s].hit) awardSegment(segs[s], res.grade);
+    }
+    active.segIndex = segs.length;
+    active.completed = true;
+    addCombo();
+    showJudge((segs.length > 1 ? "꺾기 " : "") + res.grade + "!", res.grade === "PERFECT" ? "perfect" : "good");
+    updateStrokeProgress(active.strokeId, res.grade === "GOOD" ? "good" : "perfect", 1);
+    talismanRenderer.burst(pt.x, pt.y, getSkin(), res.grade === "PERFECT" ? 16 : 9);
+    feel.hitFx(res, pt, state.combo);
   }
 
   function handleSegmentInput(dir, pt, isRelease) {
@@ -319,26 +371,19 @@
     var skin = getSkin();
 
     if (dir === seg.dir && dt <= cfg.JUDGE_GOOD_SEC) {
-      seg.hit = true;
-      var isPerfect = dt <= cfg.JUDGE_PERFECT_SEC;
-      seg.judge = isPerfect ? "perfect" : "good";
-      if (isPerfect) {
-        state.perfectCount++;
-        state.score += 100;
-        showJudge(active.segIndex > 0 ? "꺾기 PERFECT!" : "PERFECT!", "perfect");
-      } else {
-        state.goodCount++;
-        state.score += 60;
-        showJudge(isRelease ? "출봉 GOOD" : "GOOD", "good");
-      }
+      var errMs = (songTime - seg.time) * 1000;
+      var grade = feel.timingGrade(errMs);
+      if (grade === "MISS") grade = "GOOD";
+      var isPerfect = grade === "PERFECT";
+      awardSegment(seg, grade);
+      showJudge((active.segIndex > 0 ? "꺾기 " : "") + grade + "!", isPerfect ? "perfect" : "good");
       audio.playBrushSfx(skin, isPerfect, active.segIndex, dir === "dot");
-      state.combo++;
-      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-      elHudCombo.textContent = String(state.combo);
+      addCombo();
       talismanRenderer.burst(pt.x, pt.y, skin, isPerfect ? 16 : 9);
+      feel.hitFx({ grade: grade, errMs: errMs, reason: "" }, pt, state.combo);
 
       var frac = (active.segIndex + 1) / active.segments.length;
-      updateStrokeProgress(active.strokeId, seg.judge, frac);
+      updateStrokeProgress(active.strokeId, isPerfect || grade === "GREAT" ? "perfect" : "good", frac);
 
       active.segIndex++;
       if (active.segIndex >= active.segments.length) {
@@ -358,8 +403,9 @@
 
   function finishToStageOrFail() {
     var total = countTotalSegments();
-    var acc = (state.perfectCount + state.goodCount * 0.65) / total;
-    if (acc < 0.30 && state.perfectCount + state.goodCount < total * 0.35) {
+    var great = state.greatCount || 0;
+    var acc = (state.perfectCount + great * 0.85 + state.goodCount * 0.65) / total;
+    if (acc < 0.30 && state.perfectCount + great + state.goodCount < total * 0.35) {
       state.failStreak++;
       setPhase("fail");
       return;
@@ -578,7 +624,8 @@
           }
           break;
         }
-        var curSeg = active.segments[active.segIndex];
+        // v8: 이어 긋기 방식이라 마지막 구간 박자가 지나야 놓친 것으로 본다
+        var curSeg = feel.enabled ? active.segments[active.segments.length - 1] : active.segments[active.segIndex];
         if (curSeg && songTime - curSeg.time > cfg.JUDGE_MISS_SEC) {
           failRemainingSegments(active);
           active = getActiveNote();
@@ -604,6 +651,8 @@
       if (songTime >= currentChart.playEndTime) {
         setPhase("reveal");
       } else {
+        var playNote = getActiveNote();
+        feel.preRender(ctx, songTime, currentChart.beatSec, state.combo);
         talismanRenderer.render(ctx, dt, {
           phase: "playing",
           phaseTime: phaseTime,
@@ -617,6 +666,7 @@
           difficulty: state.difficulty,
           artProgress: getArtProgress(),
         });
+        feel.postRender(ctx, dt, playNote, songTime, currentChart.beatSec);
         drawGradeGauge(ctx, dt);
       }
     } else if (state.phase === "reveal") {
@@ -771,6 +821,13 @@
 
   var syncSlider = document.getElementById("sync-slider");
   var syncValue = document.getElementById("sync-value");
+  // v8: 손맛 연습실에서 잰 지연 보정이 있으면 그 값으로 시작
+  var labOffset = feel.getSavedOffsetMs();
+  if (labOffset !== null) {
+    state.syncOffsetMs = Math.max(-200, Math.min(300, Math.round(labOffset)));
+    syncSlider.value = state.syncOffsetMs;
+    syncValue.textContent = (state.syncOffsetMs > 0 ? "+" : "") + state.syncOffsetMs + "ms";
+  }
   syncSlider.addEventListener("input", function () {
     state.syncOffsetMs = Number(syncSlider.value);
     syncValue.textContent = (state.syncOffsetMs > 0 ? "+" : "") + state.syncOffsetMs + "ms";
@@ -924,6 +981,25 @@
       };
     },
     onSegmentInput: handleSegmentInput,
+    // v8: 손맛 다리 방식 — 슬라이드 획은 한 번에 이어 긋고 손 뗀 순간 관문·박자로 판정
+    onStrokeStart: feel.enabled ? function (pt) {
+      var n = getActiveNote();
+      if (n && !n.failed) feel.startStroke(n, pt);
+    } : null,
+    onStrokeMove: feel.enabled ? function (pt, ts) {
+      var n = getActiveNote();
+      var passed = feel.moveStroke(pt, ts);
+      // 지나간 관문만큼 가이드의 현재 구간을 앞으로(화면 표시용, 판정은 손 뗄 때)
+      if (n && !n.failed && feel.strokeNoteId() === n.id) {
+        n.segIndex = Math.max(0, Math.min(n.segments.length - 1, passed - 1));
+      }
+    } : null,
+    onStrokeRelease: feel.enabled ? handleStrokeRelease : null,
+    onStrokeCancel: feel.enabled ? function () {
+      var n = getActiveNote();
+      if (n && !n.failed && !n.completed) n.segIndex = 0;
+      feel.cancelStroke();
+    } : null,
     // v5: 판정은 pointerup 한 곳에서만 일어나므로, 손을 떼는 것 자체는 MISS가 아닙니다.
     // (다단 획은 1구간을 긋고 놓은 뒤 다음 구간을 이어 그리면 됩니다)
     onHoldRelease: function () {},

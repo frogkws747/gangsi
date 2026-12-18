@@ -1,0 +1,111 @@
+/**
+ * 3페이즈 시험판 — 곡 구간표 · 채보 생성 (stage v1)
+ * - 시간은 "초"가 아니라 "마디"로 적습니다. 마디 n 의 시작 = firstBeatSec + n × 4 × (60 / bpm)
+ * - play 구간: 패턴(획 · 박자 수 · 쉬는 박)을 반복해 노트를 깔고, dance 구간: 노트 없이 강시 춤 영상
+ * - Gravity Anchor 분석값: 120 BPM, 첫 박 0.11초, 28~32초·88~96초·114~120초에 소리가 빠지는 브레이크
+ */
+(function () {
+  var L = window.GangsiLab;
+  var S = (L.stage = L.stage || {});
+
+  S.SONG = {
+    id: "gravity_anchor",
+    title: "Gravity Anchor",
+    url: "./assets/stage/gravity_anchor.mp3",
+    // 영상 클립(소리 없음). fit: cover = 화면 꽉 / contain = 가로 영상을 잘리지 않게
+    clips: {
+      solo: { src: "./assets/stage/jiangshi_solo.mp4", fit: "cover" },
+      dance: { src: "./assets/stage/jiangshi_dance.mp4", fit: "cover" },
+      gireok: { src: "./assets/stage/gireok_finale.mp4", fit: "contain", audio: "./assets/stage/gireok_finale.mp3" }
+    },
+    bpm: 120,
+    firstBeatSec: 0.11,
+    beatsPerBar: 4,
+    endSec: 171,
+    sections: [
+      { type: "play", phase: 1, name: "초기", fromBar: 0, toBar: 14, pattern: "p1", leadBeats: 4 },
+      { type: "dance", name: "강시가… 박자를 탄다?!", fromBar: 14, toBar: 16, clip: "solo", startAt: 1.5 },
+      { type: "play", phase: 2, name: "중기", fromBar: 16, toBar: 44, pattern: "p2", leadBeats: 2 },
+      { type: "dance", name: "강시 댄스 타임!", fromBar: 44, toBar: 48, clip: "dance", startAt: 0 },
+      { type: "play", phase: 2, name: "중기 후반", fromBar: 48, toBar: 57, pattern: "p2b", leadBeats: 2 },
+      { type: "dance", name: "강시 들썩들썩!", fromBar: 57, toBar: 60, clip: "solo", startAt: 4 },
+      { type: "play", phase: 3, name: "절정", fromBar: 60, toBar: 80, pattern: "p3", leadBeats: 2 },
+      // 마지막 클라이맥스: 김기럭 도사의 일도양단 (영상 소리는 따로 떼어 오디오 시계로 재생, 그동안 곡은 줄임)
+      { type: "dance", name: "일도양단!!", fromBar: 80, toBar: 85, clip: "gireok", startAt: 0, duck: 0.3 }
+    ]
+  };
+
+  // [획 id, 획 박자 수, 다음 획까지 쉬는 박]
+  S.PATTERNS = {
+    p1: [["hline", 2, 2], ["vline", 2, 2], ["curve", 2, 2], ["giyeok", 2, 2]],
+    p2: [["giyeok", 2, 2], ["vshape", 2, 2], ["digeut", 2, 2], ["zigzag", 2, 2], ["curve", 2, 2], ["rieul", 3, 1]],
+    p2b: [["stairs", 3, 1], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1], ["vital", 2, 2]],
+    p3: [["vital", 2, 2], ["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2], ["vital", 2, 2], ["rieul", 3, 1], ["giyeok", 1, 1]]
+  };
+
+  S.beatSec = function (song) {
+    return 60 / song.bpm;
+  };
+
+  S.beatTime = function (song, beat) {
+    return song.firstBeatSec + beat * S.beatSec(song);
+  };
+
+  S.barBeat = function (song, bar) {
+    return bar * song.beatsPerBar;
+  };
+
+  // 구간·노트 목록 만들기
+  S.buildChart = function (song) {
+    var sections = [];
+    var notes = [];
+    for (var i = 0; i < song.sections.length; i++) {
+      var sec = song.sections[i];
+      var b0 = S.barBeat(song, sec.fromBar);
+      var b1 = S.barBeat(song, sec.toBar);
+      var info = {
+        index: i,
+        type: sec.type,
+        phase: sec.phase || 0,
+        name: sec.name,
+        startBeat: b0,
+        endBeat: b1,
+        t0: S.beatTime(song, b0),
+        t1: Math.min(song.endSec, S.beatTime(song, b1)),
+        noteCount: 0,
+        clip: sec.clip || null,
+        startAt: sec.startAt || 0,
+        duck: sec.duck || 0
+      };
+      sections.push(info);
+      if (sec.type !== "play") continue;
+
+      var pat = S.PATTERNS[sec.pattern] || S.PATTERNS.p1;
+      var cursor = b0 + (sec.leadBeats || 0);
+      var k = 0;
+      while (true) {
+        var step = pat[k % pat.length];
+        var st = L.STROKES[step[0]];
+        var beats = step[1];
+        if (!st || cursor + beats > b1) break;
+        notes.push({
+          id: notes.length,
+          strokeId: step[0],
+          section: i,
+          phase: sec.phase,
+          startBeat: cursor,
+          endBeat: cursor + beats,
+          beats: beats,
+          t0: S.beatTime(song, cursor),
+          t1: S.beatTime(song, cursor + beats),
+          state: "pending",
+          result: null
+        });
+        info.noteCount++;
+        cursor += beats + step[2];
+        k++;
+      }
+    }
+    return { sections: sections, notes: notes, endSec: song.endSec };
+  };
+})();

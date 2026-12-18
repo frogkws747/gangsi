@@ -9,6 +9,9 @@
  *   그 밖(반대 ≥120° 포함)이면 즉시 wrong 으로 MISS.
  * - 다단 획(ㄱ/ㄴ/ㄷ/V)은 1구간을 긋고 놓으면 다음 구간이 대기하므로,
  *   구간마다 긋고 놓는 동작으로 자연스럽게 완성됩니다.
+ * - v8: onStrokeRelease 콜백을 주면 슬라이드 획 판정을 통째로 넘깁니다(손맛 다리 방식):
+ *   onStrokeStart(pt, ts) → onStrokeMove(pt, ts) … → onStrokeRelease(pt, ts) / onStrokeCancel()
+ *   이 경우 꺾임 획도 한 번에 이어 긋고, 각도 부채꼴 판정은 쓰지 않습니다.
  */
 (function () {
   var utils = window.Moshan.utils;
@@ -32,7 +35,11 @@
     onHoldRelease: function () {},
     onChargeProgress: function () {},
     onFlickLaunch: function () {},
-    onTapSkip: function () {}
+    onTapSkip: function () {},
+    onStrokeStart: null,
+    onStrokeMove: null,
+    onStrokeRelease: null,
+    onStrokeCancel: null
   };
 
   function getMode() {
@@ -117,6 +124,7 @@
             callbacks.onSegmentInput("dot", pt, false);
           } else if (expected) {
             strokeDir = expected.dir;
+            if (callbacks.onStrokeStart) callbacks.onStrokeStart(pt, e.timeStamp);
           }
         } else if (mode === "charge") {
           var cx = window.Moshan.config.LOGICAL_WIDTH * 0.5;
@@ -136,6 +144,13 @@
 
         // 슬라이드 판정은 하지 않고 궤적만 남깁니다
         pushTrail(pt.x, pt.y);
+        if (mode === "playing" && strokeDir && !strokeJudged && callbacks.onStrokeMove) {
+          var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+          if (!evs || !evs.length) evs = [e];
+          for (var ci = 0; ci < evs.length; ci++) {
+            callbacks.onStrokeMove(clientToLogical(canvas, evs[ci].clientX, evs[ci].clientY), evs[ci].timeStamp);
+          }
+        }
 
         if (mode === "charge") {
           var cx = cfg.LOGICAL_WIDTH * 0.5;
@@ -181,7 +196,15 @@
           lastY = up.y;
         }
 
-        if (mode === "playing" && !cancelled) {
+        if (mode === "playing" && callbacks.onStrokeRelease && strokeDir && !strokeJudged) {
+          // v8: 손맛 다리 방식 — 이어 그린 획 전체를 넘겨 관문·박자로 판정
+          strokeJudged = true;
+          if (cancelled) {
+            if (callbacks.onStrokeCancel) callbacks.onStrokeCancel();
+          } else {
+            callbacks.onStrokeRelease({ x: lastX, y: lastY }, e.timeStamp);
+          }
+        } else if (mode === "playing" && !cancelled) {
           var expected = callbacks.getExpectedSegment();
           // 이번 획이 슬라이드 구간 위에서 시작됐고(점획 획·이미 판정한 획 제외) 목표가 그대로일 때만 판정
           if (expected && expected.dir !== "dot" && !strokeJudged && strokeDir === expected.dir) {

@@ -1,0 +1,607 @@
+/**
+ * 3페이즈 시험판 — 진행 · 입력 · 판정 · 댄스 영상 · 그리기 (stage v1)
+ * - 시계는 하나: AudioContext.currentTime. 곡은 AudioBufferSourceNode 로 재생, 영상은 소리 없는 장식.
+ * - 영상 클립(강시 춤 · 기럭 도사 일도양단)은 stage_clips.js 가 담당.
+ *   영상이 늦게 뜨거나 실패해도 노트·판정·음악은 멈추지 않습니다(글씨 배너로 대신).
+ * - 판정·연출은 손맛 실험실 모듈(GangsiLab.judge / fx / audio)을 그대로 씁니다.
+ */
+(function () {
+  var L = window.GangsiLab;
+  var S = L.stage;
+  var judge = L.judge;
+  var fx = L.fx;
+  var la = L.audio;
+  var song = S.SONG;
+  var BEAT = S.beatSec(song);
+  var chart = S.buildChart(song);
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  var canvas = $("stage-canvas");
+  var ctx = canvas.getContext("2d");
+  var scheduled = [];
+  var musicGain = null;
+  var dpr = 1, viewW = 0, viewH = 0, scale = 1, offX = 0, offY = 0;
+
+  var mode = "title"; // title | loading | playing | result
+  var actx = null;
+  var musicData = null;
+  var musicBuf = null;
+  var musicSrc = null;
+  var songStart = 0;
+  var cur = 0;
+  var drawing = null;
+  var combo = 0, maxCombo = 0;
+  var counts = null;
+  var phaseStats = null;
+  var errList = [];
+  var secIdx = -1;
+  var lastFrameMs = 0;
+
+  var INK = "#1d1712";
+  var GRADE_POWER = { PERFECT: 1, GREAT: 0.75, GOOD: 0.5, MISS: 0 };
+  var GRADE_VALUE = { PERFECT: 1, GREAT: 0.85, GOOD: 0.65, MISS: 0 };
+  var PHASE_BG = { 0: [40, 24, 60], 1: [46, 28, 72], 2: [92, 26, 40], 3: [120, 70, 10] };
+  var PHASE_BOUNCE = { 0: 0.5, 1: 0.6, 2: 0.9, 3: 1.35 };
+
+  // ---------- 화면 ----------
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = viewW + "px";
+    canvas.style.height = viewH + "px";
+    scale = Math.min(viewW / L.BOARD_W, viewH / L.BOARD_H);
+    offX = (viewW - L.BOARD_W * scale) / 2;
+    offY = (viewH - L.BOARD_H * scale) / 2;
+  }
+
+  function toBoard(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left - offX) / scale, y: (e.clientY - r.top - offY) / scale };
+  }
+
+  // ---------- 시간 ----------
+  function songT() {
+    return actx ? actx.currentTime - songStart : 0;
+  }
+
+  // 판정용: 이벤트가 실제로 일어난 순간 - 지연 보정
+  function judgeT(e) {
+    return la.eventTime(e) - songStart - L.settings.offsetMs / 1000;
+  }
+
+  function sectionAt(t) {
+    for (var i = 0; i < chart.sections.length; i++) {
+      var s = chart.sections[i];
+      if (t >= s.t0 && t < s.t1) return s;
+    }
+    return null;
+  }
+
+  // ---------- 음악 ----------
+  function loadMusic() {
+    fetch(song.url)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (buf) {
+        musicData = buf;
+        $("load-status").textContent = "준비 완료! 소리를 켜고 시작하세요";
+      })
+      .catch(function (err) {
+        $("load-status").textContent = "음악을 못 불러왔어요: " + err.message;
+      });
+  }
+
+  function decodeMusic() {
+    return new Promise(function (resolve, reject) {
+      if (musicBuf) return resolve(musicBuf);
+      if (!musicData) return reject(new Error("음악이 아직 안 왔어요"));
+      S.clips.decodeBuffer(actx, musicData).then(resolve, reject);
+    }).then(function (b) {
+      musicBuf = b;
+      return b;
+    });
+  }
+
+  function stopMusic() {
+    scheduled.forEach(function (src) {
+      try {
+        src.stop();
+        src.disconnect();
+      } catch (e) {}
+    });
+    scheduled = [];
+    if (musicSrc) {
+      try {
+        musicSrc.stop();
+        musicSrc.disconnect();
+      } catch (e) {}
+      musicSrc = null;
+    }
+  }
+
+  // ---------- 시작 / 끝 ----------
+  function onStart() {
+    if (mode === "loading" || mode === "playing") return;
+    la.unlock();
+    actx = la.getContext();
+    if (!actx) {
+      $("load-status").textContent = "이 브라우저는 Web Audio 를 지원하지 않아요";
+      return;
+    }
+    // 폰 자동재생 잠금 풀기: 터치 순간에 모든 클립을 한 번 재생했다 멈춤
+    S.clips.prewarm();
+    mode = "loading";
+    $("btn-start").disabled = true;
+    $("btn-retry").disabled = true;
+    $("load-status").textContent = "⏳ 음악 준비 중…";
+    decodeMusic().then(function () { return S.clips.decodeAudio(actx); }).then(begin, function (err) {
+      mode = "title";
+      $("btn-start").disabled = false;
+      $("btn-retry").disabled = false;
+      $("load-status").textContent = "음악 준비 실패: " + (err && err.message ? err.message : err);
+    });
+  }
+
+  function begin() {
+    chart = S.buildChart(song);
+    cur = 0;
+    drawing = null;
+    combo = 0;
+    maxCombo = 0;
+    counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+    phaseStats = {};
+    errList = [];
+    secIdx = -1;
+    fx.clearAll();
+    S.clips.hideAll();
+
+    stopMusic();
+    musicSrc = actx.createBufferSource();
+    musicSrc.buffer = musicBuf;
+    musicGain = actx.createGain();
+    musicGain.gain.value = 0.9;
+    musicSrc.connect(musicGain);
+    musicGain.connect(actx.destination);
+    songStart = actx.currentTime + 0.25;
+    musicSrc.start(songStart);
+    scheduled = S.clips.schedule(actx, chart, songStart, musicGain);
+
+    buildTimeline();
+    $("start-screen").classList.add("hidden");
+    $("result-screen").classList.add("hidden");
+    $("hud").classList.remove("hidden");
+    $("hud-combo").textContent = "0";
+    $("btn-start").disabled = false;
+    $("btn-retry").disabled = false;
+    mode = "playing";
+  }
+
+  function quit(msg) {
+    stopMusic();
+    S.clips.hideAll();
+    S.clips.pauseAll();
+    drawing = null;
+    la.setBrushSpeed(0);
+    mode = "title";
+    $("hud").classList.add("hidden");
+    $("result-screen").classList.add("hidden");
+    $("start-screen").classList.remove("hidden");
+    if (msg) $("load-status").textContent = msg;
+  }
+
+  function finish() {
+    stopMusic();
+    S.clips.hideAll();
+    S.clips.pauseAll();
+    mode = "result";
+    $("hud").classList.add("hidden");
+    var total = chart.notes.length || 1;
+    var sum = 0;
+    chart.notes.forEach(function (n) { sum += GRADE_VALUE[n.result ? n.result.grade : "MISS"] || 0; });
+    var acc = Math.round((sum / total) * 1000) / 10;
+    var rank = acc >= 92 ? "S" : acc >= 80 ? "A" : acc >= 65 ? "B" : acc >= 45 ? "C" : "D";
+    var avg = 0;
+    errList.forEach(function (v) { avg += v; });
+    avg = errList.length ? Math.round(avg / errList.length) : 0;
+    var rows = [
+      ["정확도", acc + "% (" + rank + ")"],
+      ["PERFECT", counts.PERFECT], ["GREAT", counts.GREAT], ["GOOD", counts.GOOD], ["MISS", counts.MISS],
+      ["최고 콤보", maxCombo],
+      ["평균 박자 차이", (avg > 0 ? "+" : "") + avg + "ms " + (Math.abs(avg) <= 15 ? "딱 좋아요" : avg > 0 ? "(늦게 떼요)" : "(빨리 떼요)")]
+    ];
+    [1, 2, 3].forEach(function (ph) {
+      var st = phaseStats[ph];
+      if (st && st.total) rows.push([ph + "페이즈 정확도", Math.round((st.sum / st.total) * 100) + "%"]);
+    });
+    $("result-title").textContent = counts.MISS === 0 ? "풀 콤보!" : "완주!";
+    var html = '<div class="res-big">' + rank + "</div>";
+    rows.forEach(function (r) {
+      html += '<div class="res-row"><span>' + r[0] + "</span><b>" + String(r[1]) + "</b></div>";
+    });
+    $("result-body").innerHTML = html;
+    $("result-screen").classList.remove("hidden");
+  }
+
+  // ---------- 타임라인 ----------
+  function buildTimeline() {
+    var box = $("timeline-sections");
+    box.innerHTML = "";
+    chart.sections.forEach(function (s) {
+      var span = document.createElement("span");
+      span.style.width = (((s.t1 - s.t0) / chart.endSec) * 100).toFixed(2) + "%";
+      span.style.background = s.type === "dance" ? "rgba(243,200,76,0.75)" : "rgba(" + PHASE_BG[s.phase].join(",") + ",1)";
+      box.appendChild(span);
+    });
+  }
+
+  // ---------- 강시 댄스 영상 ----------
+  // ---------- 판정 결과 ----------
+  function statPhase(n, value) {
+    var st = phaseStats[n.phase] || (phaseStats[n.phase] = { sum: 0, total: 0 });
+    st.sum += value;
+    st.total++;
+  }
+
+  function vibrate(p) {
+    if (!L.settings.vibrate) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(p);
+    } catch (e) {}
+  }
+
+  function resolveHit(n, res, pt, points) {
+    var s = L.settings;
+    var g = res.grade;
+    n.state = "hit";
+    n.result = res;
+    counts[g]++;
+    statPhase(n, GRADE_VALUE[g]);
+    errList.push(res.errMs);
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    $("hud-combo").textContent = String(combo);
+    var gf = GRADE_POWER[g];
+    var cm = 1 + Math.min(combo, 40) / 40;
+    fx.hitstop(s.hitstopMs * (0.5 + 0.5 * gf) * Math.min(1.4, cm));
+    fx.shake(s.shakePx * gf * cm);
+    fx.burst(pt.x, pt.y, Math.round(s.particles * gf * cm), 0.6 + 0.5 * gf * cm, INK);
+    if (g === "PERFECT") fx.burst(pt.x, pt.y, Math.round(s.particles * 0.3 * cm), 0.9, "#ffd457");
+    fx.flash(0.5 * gf * cm);
+    fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
+    la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
+    vibrate(Math.round(10 + 14 * gf * cm));
+    popupResult(g, res);
+    if (combo % 10 === 0) fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, 215);
+  }
+
+  function resolveMiss(n, reason, res, pt, points) {
+    n.state = "miss";
+    n.result = res || { grade: "MISS", errMs: 0, reason: reason };
+    counts.MISS++;
+    statPhase(n, 0);
+    combo = 0;
+    $("hud-combo").textContent = "0";
+    if (points) fx.snap(points, L.STROKES[n.strokeId].path, "MISS", 0);
+    if (pt) fx.burst(pt.x, pt.y, 4, 0.4, "#6b5d50");
+    la.playMiss();
+    vibrate([8, 40, 8]);
+    fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, 300);
+  }
+
+  function popupResult(g, res) {
+    var e = Math.round(res.errMs);
+    var sub = (e > 0 ? "+" : "") + e + "ms " + (e > 0 ? "늦음" : "빠름");
+    if (res.reason) sub += " · " + res.reason;
+    fx.popup(g, sub, L.GRADE_COLOR[g], g === "PERFECT" ? 1.1 : 1, 270, 300);
+  }
+
+  // ---------- 입력 ----------
+  function currentNote() {
+    return cur < chart.notes.length ? chart.notes[cur] : null;
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    if (mode !== "playing" || drawing) return;
+    var n = currentNote();
+    var t = songT();
+    if (!n || t < n.t0 - 1.5 * BEAT) return; // 아직 먼 획
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    var pt = toBoard(e);
+    var tr = judge.createTracker(L.STROKES[n.strokeId]);
+    judge.feed(tr, pt.x, pt.y, judgeT(e));
+    drawing = { note: n, tracker: tr, pointerId: e.pointerId, lastX: pt.x, lastY: pt.y, lastTs: e.timeStamp, speed: 0, lastMoveMs: performance.now() };
+  }
+
+  function onMove(e) {
+    if (!drawing || e.pointerId !== drawing.pointerId) return;
+    e.preventDefault();
+    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    if (!list || !list.length) list = [e];
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i];
+      var pt = toBoard(ev);
+      var dtMs = ev.timeStamp - drawing.lastTs;
+      if (dtMs > 0 && dtMs < 200) {
+        drawing.speed = drawing.speed * 0.6 + (L.dist(drawing.lastX, drawing.lastY, pt.x, pt.y) / dtMs) * 1000 * 0.4;
+      }
+      judge.feed(drawing.tracker, pt.x, pt.y, judgeT(ev));
+      drawing.lastX = pt.x;
+      drawing.lastY = pt.y;
+      drawing.lastTs = ev.timeStamp;
+    }
+    drawing.lastMoveMs = performance.now();
+    la.setBrushSpeed(drawing.speed);
+  }
+
+  function onUp(e) {
+    if (!drawing || e.pointerId !== drawing.pointerId) return;
+    var d = drawing;
+    drawing = null;
+    la.setBrushSpeed(0);
+    if (e.type === "pointercancel" || mode !== "playing") return;
+    var n = d.note;
+    if (n.state !== "pending") return; // 이미 놓친 획
+    var pt = toBoard(e);
+    var tUp = judgeT(e);
+    judge.feed(d.tracker, pt.x, pt.y, tUp);
+    var len = L.pathLength(d.tracker.points);
+    if (len < 20) return; // 톡 스친 것은 무시
+    var errMs = (tUp - n.t1) * 1000;
+    if (errMs < -400) {
+      if (len > 80) resolveMiss(n, "너무 일찍 뗐어요", null, pt, d.tracker.points);
+      return;
+    }
+    var shape = judge.shapeResult(d.tracker);
+    var beatErrs = judge.beatGateErrors(d.tracker, function (at) {
+      return n.t0 + at * (n.t1 - n.t0);
+    });
+    var res = judge.finalJudge(errMs, shape, beatErrs);
+    if (res.grade === "MISS") resolveMiss(n, res.reason, res, pt, d.tracker.points);
+    else resolveHit(n, res, pt, d.tracker.points);
+  }
+
+  // ---------- 진행 ----------
+  function update(dt) {
+    fx.update(dt);
+    if (mode !== "playing") return;
+    var t = songT();
+    var tj = t - L.settings.offsetMs / 1000;
+
+    var sec = sectionAt(t);
+    if (sec && sec.index !== secIdx) {
+      secIdx = sec.index;
+      $("hud-phase").textContent = sec.type === "dance" ? "🕺 " + sec.name : sec.phase + "페이즈 · " + sec.name;
+      if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, 470);
+    }
+    S.clips.update(t, chart);
+
+    // 놓친 획 정리: 마지막 박 + GOOD 폭이 지나면 MISS (그리는 중이면 0.4초까지 기다림)
+    while (cur < chart.notes.length) {
+      var n = chart.notes[cur];
+      if (n.state !== "pending") {
+        cur++;
+        continue;
+      }
+      var holding = drawing && drawing.note === n;
+      var limit = holding ? 0.4 : L.settings.goodMs / 1000;
+      if (tj > n.t1 + limit) {
+        if (holding) {
+          drawing = null;
+          la.setBrushSpeed(0);
+        }
+        resolveMiss(n, holding ? "너무 늦게 뗐어요" : "놓쳤어요");
+        cur++;
+        continue;
+      }
+      break;
+    }
+
+    if (drawing && performance.now() - drawing.lastMoveMs > 70) {
+      drawing.speed *= 0.5;
+      la.setBrushSpeed(drawing.speed < 30 ? 0 : drawing.speed);
+    }
+
+    $("timeline-head").style.left = Math.min(100, (t / chart.endSec) * 100).toFixed(2) + "%";
+    if (t >= chart.endSec) finish();
+  }
+
+  // ---------- 그리기 ----------
+  function beatBounce(t) {
+    var pos = (t - song.firstBeatSec) / BEAT;
+    if (pos < 0) return 0;
+    return Math.exp(-(pos - Math.floor(pos)) * 7);
+  }
+
+  function drawBackground(t, phase, bounce) {
+    var c = PHASE_BG[phase] || PHASE_BG[0];
+    ctx.fillStyle = "#120d16";
+    ctx.fillRect(0, 0, viewW, viewH);
+    var glow = 0.25 + 0.25 * bounce * (PHASE_BOUNCE[phase] || 0.5);
+    var g = ctx.createRadialGradient(viewW / 2, viewH * 0.45, 10, viewW / 2, viewH * 0.45, Math.max(viewW, viewH) * 0.75);
+    g.addColorStop(0, "rgba(" + c.join(",") + "," + glow.toFixed(3) + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  function drawPaper(bounce, phase) {
+    var k = 1 + 0.012 * bounce * (PHASE_BOUNCE[phase] || 0.5);
+    ctx.save();
+    ctx.translate(270, 470);
+    ctx.scale(k, k);
+    ctx.translate(-270, -470);
+    ctx.fillStyle = "#f3c84c";
+    ctx.fillRect(60, 270, 420, 400);
+    ctx.strokeStyle = "#c62b22";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(72, 282, 396, 376);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(84, 294, 372, 352);
+    ctx.restore();
+  }
+
+  function ring(x, y, r, w, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function drawGuide(n, t, alpha, isCurrent) {
+    var st = L.STROKES[n.strokeId];
+    var passed = isCurrent && drawing && drawing.note === n ? drawing.tracker.idx : 0;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(60,40,20,0.22)";
+    ctx.lineWidth = 30;
+    ctx.beginPath();
+    ctx.moveTo(st.path[0].x, st.path[0].y);
+    for (var i = 1; i < st.path.length; i++) ctx.lineTo(st.path[i].x, st.path[i].y);
+    ctx.stroke();
+    var p1 = st.path[st.path.length - 2];
+    var p2 = st.path[st.path.length - 1];
+    var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    ctx.fillStyle = "rgba(60,40,20,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(p2.x + Math.cos(ang) * 26, p2.y + Math.sin(ang) * 26);
+    ctx.lineTo(p2.x + Math.cos(ang + 2.4) * 22, p2.y + Math.sin(ang + 2.4) * 22);
+    ctx.lineTo(p2.x + Math.cos(ang - 2.4) * 22, p2.y + Math.sin(ang - 2.4) * 22);
+    ctx.closePath();
+    ctx.fill();
+    if (!isCurrent) {
+      ctx.restore();
+      return;
+    }
+    ctx.font = "800 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (var g = 0; g < st.gates.length; g++) {
+      var gate = st.gates[g];
+      var r = L.gateRadius(gate);
+      var done = g < passed;
+      var timed = typeof gate.at === "number";
+      ctx.beginPath();
+      ctx.arc(gate.x, gate.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = done ? "rgba(90,200,120,0.35)" : "rgba(255,255,255,0.14)";
+      ctx.fill();
+      ctx.setLineDash(done ? [] : [7, 6]);
+      ctx.lineWidth = gate.kind === "corner" ? 3 : 2;
+      ctx.strokeStyle = done ? "rgba(40,140,70,0.9)" : gate.kind === "corner" ? "rgba(198,43,34,0.75)" : timed ? "rgba(120,60,200,0.85)" : "rgba(60,40,20,0.55)";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (timed || g === 0) {
+        ctx.fillStyle = timed ? "rgba(120,60,200,0.95)" : "rgba(60,40,20,0.8)";
+        ctx.fillText(timed ? "♪" : "시작", gate.x, gate.y + (gate.y < 470 ? -r - 12 : r + 14));
+      }
+    }
+    // 시작 예고 원(출발 박에 닫힘) → 끝 예고 원(손 뗄 박에 닫힘)
+    var start = st.gates[0];
+    var end = st.gates[st.gates.length - 1];
+    if (t < n.t0 && !drawing) {
+      var r0 = (n.t0 - t) / (1.5 * BEAT);
+      if (r0 <= 1) ring(start.x, start.y, L.gateRadius(start) * (1 + 1.6 * r0), 3, "rgba(60,40,20," + (0.25 + 0.6 * (1 - r0)).toFixed(3) + ")");
+    }
+    var rem = (n.t1 - t) / Math.max(BEAT, n.t1 - n.t0);
+    if (rem <= 1) {
+      ring(end.x, end.y, L.gateRadius(end) * (1 + 2.2 * Math.max(0, rem)), rem <= 0 ? 6 : 4,
+        rem <= 0 ? "rgba(255,90,70,0.9)" : "rgba(198,43,34," + (0.35 + 0.55 * (1 - rem)).toFixed(3) + ")");
+    }
+    for (var q = passed; q < st.gates.length; q++) {
+      var bg = st.gates[q];
+      if (typeof bg.at !== "number") continue;
+      var remq = (n.t0 + bg.at * (n.t1 - n.t0) - t) / BEAT;
+      if (remq > 1 || remq < -0.3) continue;
+      ring(bg.x, bg.y, L.gateRadius(bg) * (1 + 1.8 * Math.max(0, remq)), remq <= 0 ? 5 : 3,
+        "rgba(140,70,230," + (0.4 + 0.5 * (1 - Math.max(0, remq))).toFixed(3) + ")");
+    }
+    ctx.restore();
+  }
+
+  function render(t) {
+    var sec = mode === "playing" ? sectionAt(t) : null;
+    var phase = sec ? sec.phase : 0;
+    if (sec && sec.type === "dance") {
+      var nextPlay = chart.sections[sec.index + 1];
+      phase = nextPlay ? nextPlay.phase : phase;
+    }
+    var bounce = mode === "playing" ? beatBounce(t) : 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBackground(t, phase, bounce);
+    $("hud").style.transform = "scale(" + (1 + 0.02 * bounce * (PHASE_BOUNCE[phase] || 0.5)).toFixed(4) + ")";
+
+    var sh = fx.getShake();
+    ctx.translate(offX + sh.x * scale, offY + sh.y * scale);
+    ctx.scale(scale, scale);
+    drawPaper(bounce, phase);
+
+    if (mode === "playing") {
+      var n = currentNote();
+      if (n && t >= n.t0 - 1.5 * BEAT - 0.25) {
+        var nxt = chart.notes[cur + 1];
+        if (nxt && nxt.section === n.section && nxt.t0 - t < 2 * BEAT) drawGuide(nxt, t, 0.35, false);
+        drawGuide(n, t, 1, true);
+        ctx.textAlign = "center";
+        ctx.font = "700 18px sans-serif";
+        ctx.fillStyle = "#fbf4e2";
+        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, 700);
+      }
+      if (drawing) {
+        var w = L.clamp(22 - drawing.speed / 160, 10, 22);
+        L.inkPath(ctx, drawing.tracker.points, w, INK, 0.9);
+      }
+    }
+    fx.drawWorld(ctx);
+    fx.drawPopups(ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.drawFlash(ctx, viewW, viewH);
+  }
+
+  function frame(ms) {
+    var dt = lastFrameMs ? Math.min(0.05, (ms - lastFrameMs) / 1000) : 0.016;
+    lastFrameMs = ms;
+    update(dt);
+    render(songT());
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 연결 ----------
+  $("btn-start").addEventListener("click", onStart);
+  $("btn-retry").addEventListener("click", onStart);
+  $("btn-quit").addEventListener("click", function () { quit("나갔어요. 다시 시작할 수 있어요"); });
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && mode === "playing") quit("화면을 벗어나서 멈췄어요. 다시 시작하세요");
+  });
+
+  // 검증용 읽기 창구
+  S.debug = {
+    getChart: function () { return chart; },
+    songTime: songT,
+    getCounts: function () { return counts; },
+    getMode: function () { return mode; },
+    shownClip: function () { return S.clips.shown(); },
+    clipTime: function (id) { return S.clips.time(id); },
+    boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + y * scale }; }
+  };
+
+  resize();
+  S.clips.setup($("clip-layer"), $("dance-label"));
+  loadMusic();
+  requestAnimationFrame(frame);
+})();

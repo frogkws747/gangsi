@@ -100,9 +100,31 @@
   }
 
   L.audio = {
+    // 본 게임처럼 이미 AudioContext 가 있으면 그걸 같이 쓴다(컨텍스트 2개 방지)
+    attachContext: function (extCtx) {
+      if (!extCtx || ctx === extCtx) return;
+      ctx = extCtx;
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.0), ctx.sampleRate);
+      var data = noiseBuf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      brushGain = null;
+      brushFilter = null;
+      ensureBrush();
+    },
+    // 음소거 등으로 전체 볼륨 조절(0~1)
+    setVolume: function (v) {
+      if (master) master.gain.value = 0.9 * v;
+    },
     unlock: function () {
       ensure();
       ensureBrush();
+    },
+    // 3페이즈 시험판이 같은 AudioContext 로 곡을 틀도록 공유
+    getContext: function () {
+      return ensure();
     },
     isRunning: function () {
       return running;

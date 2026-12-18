@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>모산파 간시장 — 부적 리듬 + 모산리 마을 v3 (모듈형)</title>
-  <link rel="stylesheet" href="./css/style.css?v=7" />
+  <link rel="stylesheet" href="./css/style.css?v=8" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -78,11 +78,12 @@
 
         <div class="selector-group sync-row">
           <label class="group-label" for="sync-slider">싱크 보정 (블루투스용): <strong id="sync-value">0ms</strong></label>
-          <input id="sync-slider" type="range" min="-150" max="150" step="5" value="0" />
+          <input id="sync-slider" type="range" min="-200" max="300" step="5" value="0" />
         </div>
 
         <div class="action-stack">
           <button id="btn-start" type="button" class="btn-primary">▶ 부적 그리기 시작 (약 28초)</button>
+          <a id="btn-lab" href="./lab.html" class="btn-village btn-lab">🎯 손맛 연습실 (튜토리얼 · 지연 보정)</a>
           <button id="btn-village" type="button" class="btn-village">🏘️ 모산리 마을 탐험</button>
           <div class="toggle-row">
             <button id="btn-mute" type="button" class="btn-ghost">🔊 소리 켜짐</button>
@@ -134,16 +135,22 @@
   </div>
 
   <!-- file:// 더블클릭 실행 호환을 위해 ES 모듈 대신 순서 보장 클래식 스크립트 사용 -->
-  <script src="./js/namespace.js?v=7" defer></script>
-  <script src="./js/config.js?v=7" defer></script>
-  <script src="./js/data/brush_art.js?v=7" defer></script>
-  <script src="./js/data/songs.js?v=7" defer></script>
-  <script src="./js/data/mosan_village_map.js?v=7" defer></script>
-  <script src="./js/engine/audio.js?v=7" defer></script>
-  <script src="./js/engine/input.js?v=7" defer></script>
-  <script src="./js/engine/talisman_renderer.js?v=7" defer></script>
-  <script src="./js/engine/stage_renderer.js?v=7" defer></script>
-  <script src="./js/engine/map_renderer.js?v=7" defer></script>
-  <script src="./js/app.js?v=7" defer></script>
+  <script src="./js/namespace.js?v=8" defer></script>
+  <script src="./js/config.js?v=8" defer></script>
+  <script src="./js/data/brush_art.js?v=8" defer></script>
+  <script src="./js/data/songs.js?v=8" defer></script>
+  <script src="./js/data/mosan_village_map.js?v=8" defer></script>
+  <script src="./js/engine/audio.js?v=8" defer></script>
+  <script src="./js/engine/input.js?v=8" defer></script>
+  <script src="./js/engine/talisman_renderer.js?v=8" defer></script>
+  <script src="./js/engine/stage_renderer.js?v=8" defer></script>
+  <script src="./js/engine/map_renderer.js?v=8" defer></script>
+  <!-- v8: 손맛 실험실 모듈 공유(판정·연출·효과음) + 본 게임 연결 다리 -->
+  <script src="./js/lab/lab_core.js?v=4" defer></script>
+  <script src="./js/lab/lab_audio.js?v=4" defer></script>
+  <script src="./js/lab/lab_judge.js?v=4" defer></script>
+  <script src="./js/lab/lab_fx.js?v=4" defer></script>
+  <script src="./js/engine/feel_bridge.js?v=8" defer></script>
+  <script src="./js/app.js?v=8" defer></script>
 </body>
 </html>

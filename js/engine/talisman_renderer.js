@@ -269,7 +269,9 @@
       if (guideDimMul <= 0.012) return; // 구획이 끝난 프레임은 그리지 않는다
     } else {
       guideDimMul = 1;
-      if (dt > 1.35 || dt < -0.42) return;
+      // v8: 꺾임 획은 한 번에 이어 긋기 → 마지막 구간 박자 전까지 가이드를 유지
+      var lastSegT = activeNote.segments[activeNote.segments.length - 1].time;
+      if (dt > 1.35 || songTime - lastSegT > 0.42) return;
     }
 
     var cfg = window.Moshan.config;
@@ -517,6 +519,12 @@
   }
 
   window.Moshan.engine.talismanRenderer = {
+    // v8: 관문 판정용 가이드 꼭짓점(시작·꺾임·끝) — 화면 가이드와 같은 좌표
+    getGuideNodes: function (note) {
+      var W = window.Moshan.config.LOGICAL_WIDTH;
+      var H = window.Moshan.config.LOGICAL_HEIGHT;
+      return buildGuideNodes(note, W * 0.5, H * 0.53);
+    },
     burst: function (x, y, skin, count) {
       spawnParticles(x, y, skin, count || 18, 220);
     },

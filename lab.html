@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#120d16" />
   <title>강시 부적 — 손맛 실험실</title>
-  <link rel="stylesheet" href="./css/lab.css?v=1" />
+  <link rel="stylesheet" href="./css/lab.css?v=3" />
 </head>
 <body>
   <!-- 판(캔버스): 540x960 논리 좌표를 화면에 맞춰 늘림 -->
@@ -14,7 +14,8 @@
   <!-- 위쪽: 제목 · BPM · 시작 · 연습 획 -->
   <header id="topbar">
     <div class="top-line">
-      <h1>🖌 손맛 실험실</h1>
+      <a id="btn-home" class="home-link" href="./index.html" aria-label="본 게임으로">←</a>
+      <h1>🖌 손맛 연습실</h1>
       <select id="sel-bpm" aria-label="BPM 선택"></select>
       <button id="btn-metro" class="big-btn">▶ 시작</button>
     </div>
@@ -50,11 +51,11 @@
   <div id="toast"></div>
 
   <!-- 일반 스크립트 순서 로드 (ES 모듈 아님). 본 게임 파일은 하나도 불러오지 않습니다. -->
-  <script src="./js/lab/lab_core.js?v=1"></script>
-  <script src="./js/lab/lab_audio.js?v=1"></script>
-  <script src="./js/lab/lab_judge.js?v=1"></script>
-  <script src="./js/lab/lab_fx.js?v=1"></script>
-  <script src="./js/lab/lab_ui.js?v=1"></script>
-  <script src="./js/lab/lab_main.js?v=1"></script>
+  <script src="./js/lab/lab_core.js?v=4"></script>
+  <script src="./js/lab/lab_audio.js?v=4"></script>
+  <script src="./js/lab/lab_judge.js?v=4"></script>
+  <script src="./js/lab/lab_fx.js?v=4"></script>
+  <script src="./js/lab/lab_ui.js?v=4"></script>
+  <script src="./js/lab/lab_main.js?v=4"></script>
 </body>
 </html>
