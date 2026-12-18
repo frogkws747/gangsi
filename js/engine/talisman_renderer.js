@@ -7,6 +7,9 @@
   var camCol = 0;
   var camRow = 0;
 
+  // ── v7: 미스 구획 유지 중 가이드 흐림 배율 ──
+  var guideDimMul = 1, guideFailed = false;
+
   function spawnParticles(x, y, skin, count, spread) {
     for (var i = 0; i < count; i++) {
       var ang = Math.random() * Math.PI * 2;
@@ -221,7 +224,9 @@
 
   function strokeChevron(ctx, x, y, ang, size, color, alpha, lw) {
     if (alpha <= 0.01) return;
-    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    var a = alpha * guideDimMul;
+    if (a <= 0.01) return;
+    ctx.globalAlpha = a > 1 ? 1 : a;
     ctx.strokeStyle = color;
     ctx.lineWidth = lw;
     ctx.lineCap = "round";
@@ -233,7 +238,7 @@
   function drawArrowHead(ctx, x, y, ang, len, half, fill, edge, alpha) {
     var ca = Math.cos(ang);
     var sa = Math.sin(ang);
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * guideDimMul;
     ctx.beginPath();
     ctx.moveTo(x + ca * len, y + sa * len);
     ctx.lineTo(x - sa * half, y + ca * half);
@@ -247,11 +252,25 @@
   }
 
   function drawGuide(ctx, w, h, activeNote, songTime, skin) {
-    if (!activeNote) return;
+    if (!activeNote) {
+      guideDimMul = 1;
+      guideFailed = false;
+      return;
+    }
     var curSeg = activeNote.segments[activeNote.segIndex];
     if (!curSeg) return;
     var dt = curSeg.time - songTime;
-    if (dt > 1.35 || dt < -0.42) return;
+
+    // v7: 미스가 난 획은 남은 구획 동안 흐리게(알파 0.25~0.35) 남겨 둔다
+    guideFailed = !!activeNote.failed;
+    if (guideFailed) {
+      var missRemain = (activeNote.holdMissUntil || 0) - songTime;
+      guideDimMul = 0.30 * utils.clamp(missRemain / 0.2, 0, 1);
+      if (guideDimMul <= 0.012) return; // 구획이 끝난 프레임은 그리지 않는다
+    } else {
+      guideDimMul = 1;
+      if (dt > 1.35 || dt < -0.42) return;
+    }
 
     var cfg = window.Moshan.config;
     var cx = w * 0.5;
@@ -266,7 +285,7 @@
       var ringR = Math.max(38, 42 + Math.max(0, dt) * 105);
       ctx.strokeStyle = isPerfectWindow ? "#ffe46b" : skin.sealColor;
       ctx.lineWidth = isPerfectWindow ? 9 : 5;
-      ctx.globalAlpha = 0.88 * pulse;
+      ctx.globalAlpha = 0.88 * pulse * guideDimMul;
       ctx.beginPath();
       ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
       ctx.stroke();
@@ -302,24 +321,24 @@
       ctx.beginPath();
       ctx.moveTo(rA.x, rA.y);
       ctx.lineTo(rB.x, rB.y);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = guideDimMul;
       ctx.strokeStyle = rActive || rSeg.hit ? "rgba(34, 22, 12, 0.62)" : "rgba(40, 28, 16, 0.34)";
       ctx.lineWidth = RAIL_WIDTH + 9;
       ctx.stroke();
       if (rSeg.hit) {
-        ctx.globalAlpha = 0.52;
+        ctx.globalAlpha = 0.52 * guideDimMul;
         ctx.strokeStyle = skin.accentColor;
       } else if (rActive) {
-        ctx.globalAlpha = 0.66;
+        ctx.globalAlpha = 0.66 * guideDimMul;
         ctx.strokeStyle = "#26180a";
       } else {
-        ctx.globalAlpha = 0.30;
+        ctx.globalAlpha = 0.30 * guideDimMul;
         ctx.strokeStyle = "#3a2a17";
       }
       ctx.lineWidth = RAIL_WIDTH;
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = guideDimMul;
 
     // ② 구간 방향으로 흐르는 LED 꺾쇠 화살표(› › ›)
     for (var s = 0; s < segCount; s++) {
@@ -377,16 +396,17 @@
     }
 
     // ③ 현재 쳐야 할 구간 끝점의 수축 타이밍 링 (화살촉 아래에 깔아 방향을 가리지 않음)
+    // 미스 유지 중인 획은 타이밍 큐가 의미 없으니 링을 그리지 않습니다
     var currEnd = nodes[activeIdx + 1];
-    if (currEnd) {
+    if (currEnd && !guideFailed) {
       var ringR = Math.max(30, Math.min(96, 32 + Math.max(0, dt) * 80));
-      ctx.globalAlpha = 0.85 * pulse;
+      ctx.globalAlpha = 0.85 * pulse * guideDimMul;
       ctx.strokeStyle = isPerfectWindow ? "#ffe46b" : skin.sealColor;
       ctx.lineWidth = isPerfectWindow ? 7 : 4;
       ctx.beginPath();
       ctx.arc(currEnd.x, currEnd.y, ringR, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = guideDimMul;
     }
 
     // ④ 구간 끝점 화살촉 — 어느 쪽으로 꺾는지 방향을 명확히
@@ -417,30 +437,33 @@
       }
       drawArrowHead(ctx, hB.x, hB.y, hAng, 25, 15.5, headFill, headEdge, headAlpha);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = guideDimMul;
 
     // ⑤ 시작점 표식
     ctx.fillStyle = "#1e160d";
     ctx.beginPath();
     ctx.arc(nodes[0].x, nodes[0].y, 11, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.5 * guideDimMul;
     ctx.strokeStyle = "#fff3c4";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(nodes[0].x, nodes[0].y, 15, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = guideDimMul;
 
     var totalSegs = segCount;
-    var stepHint = totalSegs === 1
-      ? dirSpec.arrow + " " + dirSpec.label + " 스윽!"
-      : (activeNote.segIndex === 0
-        ? "① " + dirSpec.arrow + " 긋고 유지!"
-        : "② " + dirSpec.arrow + (activeNote.segIndex === totalSegs - 1 ? " 꺾어 빼기!" : " 연속 꺾기!"));
+    var stepHint = guideFailed
+      ? "MISS · 다음 획 준비!"
+      : totalSegs === 1
+        ? dirSpec.arrow + " " + dirSpec.label + " 스윽!"
+        : (activeNote.segIndex === 0
+          ? "① " + dirSpec.arrow + " 긋고 유지!"
+          : "② " + dirSpec.arrow + (activeNote.segIndex === totalSegs - 1 ? " 꺾어 빼기!" : " 연속 꺾기!"));
     ctx.fillStyle = "#7e1913";
     ctx.font = "900 20px sans-serif";
     ctx.textAlign = "center";
+    ctx.globalAlpha = guideDimMul;
     ctx.fillText(stepHint, cx, cy + 205);
 
     ctx.restore();
@@ -507,6 +530,10 @@
         bg: [0, 1, 2].map(function (i) { return isReady(bgImgs[i]); }),
         art: { easy: isReady(artImgs.easy), normal: isReady(artImgs.normal), hard: isReady(artImgs.hard) }
       };
+    },
+    // v7 검증용: 미스 유지 중 가이드 흐림 배율
+    getGuideDebug: function () {
+      return { dim: guideDimMul, failed: guideFailed };
     },
     render: function (ctx, dt, view) {
       var W = window.Moshan.config.LOGICAL_WIDTH;

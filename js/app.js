@@ -39,6 +39,21 @@
   var stageJiangshiCount = 5;
   var stageAwakeCount = 4;
 
+  // v7: 상단 3단 등급 게이지가 #hud 를 가리지 않도록 실제 HUD 아래쪽(논리 좌표)을 잰다
+  var hudBottomLogical = 52;
+
+  function refreshHudMetrics() {
+    if (!elHud) return;
+    var cr = canvas.getBoundingClientRect();
+    if (!cr.height) return;
+    var hr = elHud.classList.contains("hidden") ? null : elHud.getBoundingClientRect();
+    var v = hr ? ((hr.bottom - cr.top) / cr.height) * cfg.LOGICAL_HEIGHT : cfg.LOGICAL_HEIGHT * 0.05;
+    hudBottomLogical = Math.max(cfg.LOGICAL_HEIGHT * 0.02, Math.min(cfg.LOGICAL_HEIGHT * 0.16, v));
+  }
+
+  window.addEventListener("resize", refreshHudMetrics);
+  window.addEventListener("orientationchange", refreshHudMetrics);
+
   var btnStart = document.getElementById("btn-start");
   var btnRetry = document.getElementById("btn-retry");
   var startLabel = btnStart.textContent;
@@ -118,9 +133,12 @@
       elTitle.classList.add("hidden");
       elResultBar.classList.add("hidden");
       elHud.classList.remove("hidden");
+      refreshHudMetrics();
       showBanner("가이드 방향으로 긋고 손을 떼면 판정! (●는 제자리 탁!)");
     } else if (nextPhase === "reveal") {
       elHud.classList.add("hidden");
+      judgeTimer = 0;
+      elJudgePop.classList.add("hidden");
       showBanner("줌아웃! 둥근 붓획이 합쳐져 부적 완성!");
       audio.playSealSlam();
       talismanRenderer.burst(cfg.LOGICAL_WIDTH * 0.5, cfg.LOGICAL_HEIGHT * 0.5, getSkin(), 28);
@@ -189,6 +207,9 @@
     state.goodCount = 0;
     state.missCount = 0;
     state.overdrive = false;
+    gradeTier = 0;
+    gradeFlashT = 0;
+    gradeRect = null;
 
     elHudSong.textContent = currentSong.title;
     elHudDiff.textContent = state.difficulty.toUpperCase();
@@ -217,12 +238,26 @@
     setPhase("playing");
   }
 
+  // v7: 미스가 난 획도 자기 구획이 끝날 때까지 화면에 남긴다(missDone 전까지 활성 노트로 유지)
   function getActiveNote() {
     for (var i = 0; i < currentChart.notes.length; i++) {
       var n = currentChart.notes[i];
-      if (!n.completed && !n.failed) return n;
+      if (n.completed) continue;
+      if (n.failed && n.missDone) continue;
+      return n;
     }
     return null;
+  }
+
+  function getMaxScore() {
+    return countTotalSegments() * 100;
+  }
+
+  // 현재 획득 점수 / 최대 가능 점수(구간 수 × PERFECT 100점)
+  function getScoreRatio() {
+    var max = getMaxScore();
+    if (!(max > 0)) return 0;
+    return Math.max(0, Math.min(1, state.score / max));
   }
 
   function countTotalSegments() {
@@ -233,7 +268,22 @@
     return Math.max(1, total);
   }
 
+  // 미스 난 획을 화면에 붙잡아 둘 시각: 마지막 미스 구간 + 판정 유예,
+  // 단 다음 노트의 시작 박자 창(JUDGE_MISS_SEC)과 겹치지 않게 상한을 둔다.
+  function holdEndForNote(note) {
+    var segs = note.segments;
+    var end = segs[segs.length - 1].time + cfg.JUDGE_MISS_SEC;
+    var idx = currentChart.notes.indexOf(note);
+    var next = idx >= 0 ? currentChart.notes[idx + 1] : null;
+    if (next && next.segments.length) {
+      var cap = next.segments[0].time - cfg.JUDGE_MISS_SEC - 0.05;
+      if (cap < end) end = cap;
+    }
+    return end;
+  }
+
   function failRemainingSegments(note) {
+    if (note.failed) return;
     for (var s = note.segIndex; s < note.segments.length; s++) {
       if (!note.segments[s].hit && !note.segments[s].missed) {
         note.segments[s].missed = true;
@@ -242,6 +292,8 @@
       }
     }
     note.failed = true;
+    note.missDone = false;
+    note.holdMissUntil = holdEndForNote(note);
     state.combo = 0;
     elHudCombo.textContent = "0";
     showJudge("MISS", "miss");
@@ -253,6 +305,12 @@
     var songTime = audio.getSongTime(state.syncOffsetMs);
     var active = getActiveNote();
     if (!active) return { matched: false, continueHold: false };
+
+    // v7: 미스 유지 중인 획은 남은 구획 동안 재입력을 받지 않는다
+    if (active.failed) {
+      input.resetStrokeState();
+      return { matched: false, continueHold: false };
+    }
 
     var seg = active.segments[active.segIndex];
     if (!seg) return { matched: false, continueHold: false };
@@ -312,11 +370,181 @@
     setPhase("stage");
   }
 
+  // ── v7: 상단 3단 등급 게이지 (기준선 40% / 70% / 90% · 승급 강조 연출) ──
+  var GRADE_TIERS = [
+    { min: 0.0, name: "미달(불발)", color: "#d9c49a", glow: "rgba(217,196,154,0.55)", fill: ["#9c855f", "#d8c294"] },
+    { min: 0.4, name: "평범한 부적", color: "#8fe8ff", glow: "rgba(143,232,255,0.6)", fill: ["#3f9ec4", "#b6f1ff"] },
+    { min: 0.7, name: "용한 부적", color: "#ffd94f", glow: "rgba(255,217,79,0.72)", fill: ["#d99b1c", "#ffe98a"] },
+    { min: 0.9, name: "절대 부적", color: "#ff8a5c", glow: "rgba(255,138,92,0.88)", fill: ["#c62b22", "#ffd27a"] }
+  ];
+  var GRADE_MARKS = [0.4, 0.7, 0.9];
+  var GRADE_FLASH_SEC = 0.72;
+  var gradeTier = 0;
+  var gradeFlashT = 0;
+  var gradeRatio = 0;
+  var gradeRect = null;
+  var gradeDrawn = false;
+
+  function gradeIndexFor(ratio) {
+    var idx = 0;
+    for (var i = 0; i < GRADE_TIERS.length; i++) {
+      if (ratio + 1e-9 >= GRADE_TIERS[i].min) idx = i;
+    }
+    return idx;
+  }
+
+  function roundRectPath(g, x, y, w, h, r) {
+    var rr = Math.min(r, w * 0.5, h * 0.5);
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.lineTo(x + w - rr, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + rr);
+    g.lineTo(x + w, y + h - rr);
+    g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    g.lineTo(x + rr, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - rr);
+    g.lineTo(x, y + rr);
+    g.quadraticCurveTo(x, y, x + rr, y);
+    g.closePath();
+  }
+
+  // 부적 그림판(BOARD y=0.12) 과 #hud 사이 빈 여백에 그린다. 안전영역이 커서
+  // 두 줄이 안 들어가면 한 줄 압축형으로 내려 HUD 를 가리지 않는다.
+  function drawGradeGauge(g, dt) {
+    var W = cfg.LOGICAL_WIDTH;
+    var H = cfg.LOGICAL_HEIGHT;
+    var ratio = getScoreRatio();
+    gradeRatio = ratio;
+    var idx = gradeIndexFor(ratio);
+    var leveled = idx > gradeTier;
+    if (leveled) gradeFlashT = GRADE_FLASH_SEC;
+    else if (idx < gradeTier) gradeFlashT = 0;
+    gradeTier = idx;
+    var def = GRADE_TIERS[idx];
+    var flash = gradeFlashT > 0 ? gradeFlashT / GRADE_FLASH_SEC : 0;
+
+    var x0 = 22;
+    var w = W - 44;
+    var hardTop = hudBottomLogical + 4;
+    var softBottom = H * 0.12 - 6;
+    var hardBottom = H * 0.145;
+    var compact = softBottom - hardTop < 40;
+    var panelH = compact ? 24 : 44;
+    var y0 = hardTop;
+    if (y0 + panelH > hardBottom) y0 = Math.max(hardTop, hardBottom - panelH);
+    gradeRect = { x: x0, y: y0, w: w, h: panelH };
+    gradeDrawn = true;
+
+    var barH = compact ? 10 : 12;
+    var nameX = x0 + (compact ? 10 : 12);
+    var pctX = x0 + w - (compact ? 10 : 12);
+    var nameY = compact ? y0 + panelH * 0.5 : y0 + 14;
+    var nameFont = compact ? "900 13px sans-serif" : "900 15px sans-serif";
+    var barX = x0 + 12;
+    var barW = w - 24;
+    var barY = y0 + panelH - 10 - barH;
+    if (compact) {
+      g.save();
+      g.font = nameFont;
+      var nameW = g.measureText(def.name).width;
+      g.restore();
+      barX = nameX + nameW + 8;
+      barW = Math.max(60, pctX - 42 - barX);
+      barY = y0 + (panelH - barH) * 0.5;
+    }
+
+    g.save();
+
+    // 게이지 판(반투명 먹판) — 한지 배경 위에서도 글자가 선명하게
+    roundRectPath(g, x0, y0, w, panelH, compact ? 9 : 13);
+    g.fillStyle = "rgba(20, 13, 24, 0.62)";
+    g.fill();
+    g.lineWidth = flash > 0 ? 2.2 : 1.4;
+    g.strokeStyle = flash > 0 ? def.glow : "rgba(255, 224, 140, 0.34)";
+    g.stroke();
+
+    // 트랙
+    roundRectPath(g, barX, barY, barW, barH, barH * 0.45);
+    g.fillStyle = "rgba(8, 5, 12, 0.6)";
+    g.fill();
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(255, 235, 180, 0.26)";
+    g.stroke();
+
+    // 달성도만큼 채우기(등급 색 그라데이션 · 승급 순간 글로우)
+    if (barW * ratio > 0.5) {
+      g.save();
+      roundRectPath(g, barX, barY, barW, barH, barH * 0.45);
+      g.clip();
+      var grad = g.createLinearGradient(barX, 0, barX + barW, 0);
+      grad.addColorStop(0, def.fill[0]);
+      grad.addColorStop(1, def.fill[1]);
+      g.fillStyle = grad;
+      if (flash > 0) {
+        g.shadowColor = def.glow;
+        g.shadowBlur = 8 + 22 * flash;
+      }
+      g.fillRect(barX, barY, barW * ratio, barH);
+      g.restore();
+    }
+
+    // 40% / 70% / 90% 기준선 눈금
+    for (var m = 0; m < GRADE_MARKS.length; m++) {
+      var mx = barX + barW * GRADE_MARKS[m];
+      g.beginPath();
+      g.moveTo(mx, barY - 2.5);
+      g.lineTo(mx, barY + barH + 2.5);
+      g.lineWidth = 2.6;
+      g.strokeStyle = "rgba(22, 13, 18, 0.62)";
+      g.stroke();
+      g.lineWidth = 1.2;
+      g.strokeStyle = ratio >= GRADE_MARKS[m] ? "rgba(255, 252, 225, 0.95)" : "rgba(255, 240, 200, 0.55)";
+      g.stroke();
+    }
+
+    // 현재 등급 텍스트(승급 순간 펄스·스케일업)
+    g.save();
+    g.translate(nameX, nameY);
+    g.scale(1 + 0.26 * flash, 1 + 0.26 * flash);
+    g.font = nameFont;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = 3.6;
+    g.strokeStyle = "rgba(18, 10, 16, 0.92)";
+    g.strokeText(def.name, 0, 0);
+    g.fillStyle = def.color;
+    if (flash > 0) {
+      g.shadowColor = def.glow;
+      g.shadowBlur = 16 * flash;
+    }
+    g.fillText(def.name, 0, 0);
+    g.restore();
+
+    // 점수 비율 + 승급 표시
+    g.font = compact ? "800 10px sans-serif" : "800 11px sans-serif";
+    g.textAlign = "right";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(18, 10, 16, 0.9)";
+    var pctText = (flash > 0 ? "▲ " : "") + Math.round(ratio * 100) + "%";
+    g.strokeText(pctText, pctX, nameY);
+    g.fillStyle = flash > 0 ? "#fff6c9" : "#f4e7c6";
+    g.fillText(pctText, pctX, nameY);
+
+    g.restore();
+
+    if (leveled) talismanRenderer.burst(barX + barW * ratio, barY + barH * 0.5, getSkin(), 16);
+    if (gradeFlashT > 0) gradeFlashT = Math.max(0, gradeFlashT - dt);
+  }
+
   function tick(nowMs) {
     if (!lastFrameMs) lastFrameMs = nowMs;
     var dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
     lastFrameMs = nowMs;
     phaseTime += dt;
+    gradeDrawn = false;
 
     if (judgeTimer > 0) {
       judgeTimer -= dt;
@@ -339,12 +567,33 @@
 
       var active = getActiveNote();
       while (active) {
+        // 미스 유지 중: 구획이 끝나면 정리하고 그때 다음 획으로 넘어간다
+        if (active.failed) {
+          if (songTime >= active.holdMissUntil) {
+            active.missDone = true;
+            judgeTimer = 0;
+            elJudgePop.classList.add("hidden");
+            active = getActiveNote();
+            continue;
+          }
+          break;
+        }
         var curSeg = active.segments[active.segIndex];
         if (curSeg && songTime - curSeg.time > cfg.JUDGE_MISS_SEC) {
           failRemainingSegments(active);
           active = getActiveNote();
         } else {
           break;
+        }
+      }
+
+      // 미스 유지 중에는 #judge-pop 의 MISS 를 남은 구획 내내 붙잡아 둔다
+      if (active && active.failed) {
+        var missRemain = active.holdMissUntil - songTime;
+        if (missRemain > 0) {
+          elJudgePop.textContent = "MISS";
+          elJudgePop.className = "judge-pop miss";
+          if (judgeTimer < missRemain) judgeTimer = missRemain;
         }
       }
 
@@ -366,8 +615,9 @@
           chargeRatio: 0,
           bgTier: state.bgTier,
           difficulty: state.difficulty,
-          artProgress: getArtProgress()
+          artProgress: getArtProgress(),
         });
+        drawGradeGauge(ctx, dt);
       }
     } else if (state.phase === "reveal") {
       if (phaseTime >= cfg.REVEAL_DURATION_SEC) {
@@ -381,7 +631,7 @@
           chargeRatio: 0,
           bgTier: state.bgTier,
           difficulty: state.difficulty,
-          artProgress: 1
+          artProgress: 1,
         });
       } else {
         talismanRenderer.render(ctx, dt, {
@@ -393,8 +643,9 @@
           chargeRatio: 0,
           bgTier: state.bgTier,
           difficulty: state.difficulty,
-          artProgress: 1
+          artProgress: 1,
         });
+        drawGradeGauge(ctx, dt);
       }
     } else if (state.phase === "charge") {
       var cr = input.getChargeProgress();
@@ -663,7 +914,7 @@
   input.bind(canvas, {
     getExpectedSegment: function () {
       var active = getActiveNote();
-      if (!active) return null;
+      if (!active || active.failed) return null; // v7: 미스 유지 중인 획은 재입력 대상이 아니다
       var seg = active.segments[active.segIndex];
       if (!seg) return null;
       return {
@@ -683,6 +934,60 @@
     },
     onTapSkip: function () {}
   });
+
+  // ── v7: 검증·AI 협업용 읽기 전용 디버그 창구 (게임 동작에는 영향 없음) ──
+  window.Moshan.debug = {
+    getChart: function () {
+      return currentChart;
+    },
+    getActiveNote: function () {
+      var n = getActiveNote();
+      if (!n) return null;
+      var seg = n.segments[Math.min(n.segIndex, n.segments.length - 1)];
+      return {
+        id: n.id,
+        strokeId: n.strokeId,
+        segIndex: n.segIndex,
+        segCount: n.segments.length,
+        completed: !!n.completed,
+        failed: !!n.failed,
+        missDone: !!n.missDone,
+        holdMissUntil: n.holdMissUntil || 0,
+        dir: seg ? seg.dir : null,
+        segTime: seg ? seg.time : 0
+      };
+    },
+    getScoreRatio: function () {
+      return getScoreRatio();
+    },
+    getTotals: function () {
+      return { score: state.score, maxScore: getMaxScore(), totalSegments: countTotalSegments() };
+    },
+    getJudge: function () {
+      return {
+        text: elJudgePop.textContent,
+        hidden: elJudgePop.classList.contains("hidden"),
+        timer: judgeTimer
+      };
+    },
+    getHudBottom: function () {
+      return hudBottomLogical;
+    },
+    getGaugeState: function () {
+      return {
+        ratio: gradeRatio,
+        tierIndex: gradeTier,
+        tierName: GRADE_TIERS[gradeTier].name,
+        visible: gradeDrawn,
+        flashT: gradeFlashT,
+        flashSec: GRADE_FLASH_SEC,
+        marks: GRADE_MARKS.slice(),
+        tiers: GRADE_TIERS.map(function (d) { return { min: d.min, name: d.name }; }),
+        rect: gradeRect ? { x: gradeRect.x, y: gradeRect.y, w: gradeRect.w, h: gradeRect.h } : null,
+        hudBottom: hudBottomLogical
+      };
+    }
+  };
 
   window.requestAnimationFrame(tick);
 })();
