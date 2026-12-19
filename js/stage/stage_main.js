@@ -249,6 +249,8 @@
     });
     $("result-body").innerHTML = html;
     $("result-screen").classList.remove("hidden");
+    S.last = { acc: acc, rank: rank, fullCombo: counts.MISS === 0 };
+    if (S.onFinish) S.onFinish(S.last);
   }
 
   // ---------- 타임라인 ----------

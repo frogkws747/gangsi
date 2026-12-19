@@ -1,4 +1,4 @@
-# 모산파 간시장 — 부적 리듬 + 모산리 마을 모듈 명세서 (SPEC.md · v3)
+# 이단 강시 사무소 — 부적 리듬 + 모산리 마을 모듈 명세서 (SPEC.md · v3)
 
 이 문서는 **여러 AI(Gemini / ChatGPT / Claude 등)와 한 파일씩 나눠 협업**할 때 서로 코드나 기획을 깨뜨리지 않도록 지켜야 하는 단일 기준서입니다.
 
@@ -90,8 +90,8 @@ pig: {
 | `assets.overlayImage` | `./assets/maps/mosan_village_overlay.webp` | 1순위. 실패하면 `overlayFallbackPng`(`.png`) 재시도 |
 | `tileLegend` | `0` walkable · `1` blocked · `2` easter_egg_grass · `3` river_water · `4` portal_or_door | `collisionGrid` 문자 해석 기준 |
 | `collisionGrid` | `string[32]`, 각 18자 | **`1`·`3`만 차단**, `0`·`2`·`4`는 통과 |
-| `spawns.player` | col 6, row 15 | 김기럭 시작 지점(출장소 문 앞) |
-| `spawns.starterJiangshi` | col 7, row 15 | 김기럭 바로 뒤 1칸을 깡총 따라오는 스타터 강시 |
+| `spawns.player` | col 6, row 15 | 김이단 시작 지점(출장소 문 앞) |
+| `spawns.starterJiangshi` | col 7, row 15 | 김이단 바로 뒤 1칸을 깡총 따라오는 스타터 강시 |
 | `spawns.tutorialRival` | col 9, row 15 · `triggerCols [7,8]` · `triggerRows [14,15,16]` | 라이벌 도사 + 1대1 튜토리얼 감지 구역 |
 | `portals` | 출장소·24시·전당포·철물점·밤산 입구 | `tiles`(col,row) 도달/탭 시 안내 토스트 |
 | `npcs` | 동네 아주머니·모산리 어르신·편의점 단골 | 1칸 이내 접근/탭 시 안내 토스트 |

@@ -2,7 +2,7 @@
  * 모산리 시작 마을 도트 맵 렌더러 (방식 A: 통짜 베이스 + 동일 좌표 0px 오버레이) — v3
  * 렌더: base(.webp→.png 폴백) → riverRipples 도트 반짝임 → Y정렬 캐릭터/NPC(발바닥 Bottom-Center)
  *       → overlay(.webp→.png 폴백, 지붕·홍살문·당산나무 뒤 가림)
- * 카메라: 540×960 논리 해상도에서 김기럭 추적 + 맵 경계(1530×2720) 클램핑
+ * 카메라: 540×960 논리 해상도에서 김이단 추적 + 맵 경계(1530×2720) 클램핑
  * 이동: 탭 목적지 BFS 격자 이동 + 드래그 + 키보드 방향키, collisionGrid(1·3 차단 / 0·2·4 통과)
  */
 (function () {
@@ -19,11 +19,12 @@
   };
   // 장소·NPC 안내 대사 (탭/접촉 시 토스트)
   var LINES = {
-    npc_neighbor_office: "동네 아주머니 · \"출장소 앞에서 또 서성이는구먼. 붓놀림보다 손맛이라더니, 기럭이 네 손이 요즘 야무지더라?\"",
+    npc_neighbor_office: "동네 아주머니 · \"출장소 앞에서 또 서성이는구먼. 붓놀림보다 손맛이라더니, 이단이 네 손이 요즘 야무지더라?\"",
     npc_elder_road: "모산리 어르신 · \"당산나무 그늘엔 해 진 뒤에 함부로 들어가지 말게. 밤산에서 내려온 것들이 그 그늘을 좋아하거든.\"",
+    npc_go_dalbae: "알바생 고달배 · \"찰칵! 사장님 부적 쓰는 거 찍어서 올리면 조회수 대박이에요. 수익은 반반, 아니 칠삼으로… 제가 칠이요.\"",
     npc_east_runner: "편의점 단골 · \"이 시간엔 24시 편의점 야식이 다 나가요. 새벽 조 출근이면 미리 사 두는 게 좋아요.\"",
     nightMountain: "밤산 출몰지 입구 · 안개가 자욱하다. (강시 출몰지는 다음 판에서 열린다)",
-    moshanOffice: "모산파 출장소 · 문패 옆에 '야근 접수 중' 팻말이 걸려 있다.",
+    moshanOffice: "모산파 출장소 · 정통파 도사들의 감시 거점. 문패 옆에 '이단 출입 금지' 팻말이 걸려 있다.",
     convStore: "24시 편의점 · 딩동. 계산대 너머로 졸린 눈의 알바생이 고개를 끄덕인다.",
     pawnShop: "전당포 · 유리창에 '부적·엽전 매입' 스티커가 붙어 있다.",
     hardwareShop: "철물점 · 붓과 먹, 횃불까지 다 있다. 주인은 보이지 않는다."
@@ -95,7 +96,7 @@
       facing: rv.facing || "left", cleared: false, alert: false, armed: true };
     npcs = (map.npcs || []).map(function (n) {
       return { id: n.id, name: n.name, role: n.role, col: n.col, row: n.row,
-        px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false };
+        px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false, sprite: n.sprite };
     });
     trail = [{ col: player.col, row: player.row }];
     secretFound = false;
@@ -155,7 +156,7 @@
     }
   }
 
-  // 스타터 강시: 김기럭이 방금 떠난 칸으로 깡총 따라온다
+  // 스타터 강시: 김이단이 방금 떠난 칸으로 깡총 따라온다
   function updateFollower(dt) {
     if (!follower) return;
     if (follower.step) {
@@ -304,26 +305,27 @@
     ctx.fill();
   }
   function drawKim(ctx, sx, sy, facing, moving) {
+    var KS = window.Moshan.engine.kimSprites;
+    if (KS) {
+      var ph = time * 13;
+      var hop = moving ? Math.abs(Math.sin(ph)) * 4 : Math.sin(time * 2.2) * 0.8; // 걸음 통통 / 서 있으면 숨쉬기
+      var opt = { squash: moving ? 1 - Math.abs(Math.cos(ph)) * 0.03 : 1, tilt: moving ? Math.sin(ph) * 0.03 : 0 };
+      if (KS.draw(ctx, KS.byFacing(facing), sx, sy + 4 - hop, 104, opt)) return;
+    }
     var sw = moving ? Math.sin(time * 13) * 4 : 0;
     ctx.save();
     ctx.translate(Math.round(sx), Math.round(sy));
     if (facing === "left") ctx.scale(-1, 1);
-    bx(ctx, -13 + sw * 0.6, -6, 11, 6, "#241c14");
-    bx(ctx, 2 - sw * 0.6, -6, 11, 6, "#241c14");
-    bx(ctx, -12 + sw * 0.6, -27, 10, 22, "#22467c");
-    bx(ctx, 2 - sw * 0.6, -27, 10, 22, "#22467c");
+    bx(ctx, -13 + sw * 0.6, -6, 11, 6, "#241c14"); bx(ctx, 2 - sw * 0.6, -6, 11, 6, "#241c14");
+    bx(ctx, -12 + sw * 0.6, -27, 10, 22, "#22467c"); bx(ctx, 2 - sw * 0.6, -27, 10, 22, "#22467c");
     bx(ctx, -15, -58, 30, 33, "#f4f2ec");
-    bx(ctx, -22, -56, 8, 27, "#e8bc35");
-    bx(ctx, 14, -56, 8, 27, "#e8bc35");
+    bx(ctx, -22, -56, 8, 27, "#e8bc35"); bx(ctx, 14, -56, 8, 27, "#e8bc35");
     bx(ctx, -15, -33, 30, 5, "#c62b22");
     bx(ctx, -13, -84, 26, 27, "#f1c7a4");
     bx(ctx, -14, -93, 28, 12, "#231c18");
-    bx(ctx, -16, -85, 4, 15, "#231c18");
-    bx(ctx, 12, -85, 4, 15, "#231c18");
-    bx(ctx, -8, -74, 5, 5, "#241a12");
-    bx(ctx, 3, -74, 5, 5, "#241a12");
-    bx(ctx, -11, -65, 5, 3, "rgba(214,110,90,0.5)");
-    bx(ctx, 6, -65, 5, 3, "rgba(214,110,90,0.5)");
+    bx(ctx, -16, -85, 4, 15, "#231c18"); bx(ctx, 12, -85, 4, 15, "#231c18");
+    bx(ctx, -8, -74, 5, 5, "#241a12"); bx(ctx, 3, -74, 5, 5, "#241a12");
+    bx(ctx, -11, -65, 5, 3, "rgba(214,110,90,0.5)"); bx(ctx, 6, -65, 5, 3, "rgba(214,110,90,0.5)");
     ctx.restore();
   }
   function drawStarterJiangshi(ctx, sx, sy, facing, hop) {
@@ -364,12 +366,12 @@
     bx(ctx, -14, -95, 28, 9, "#1b1410");
     bx(ctx, -30, -93, 60, 6, "#1b1410");
     bx(ctx, -30, -87, 60, 4, "#c8332a");
-    bx(ctx, -9, -78, 6, 4, "#241a12");
-    bx(ctx, 4, -78, 6, 4, "#241a12");
+    bx(ctx, -9, -78, 6, 4, "#241a12"); bx(ctx, 4, -78, 6, 4, "#241a12");
     bx(ctx, -8, -66, 17, 3, "#c8332a");
     ctx.restore();
   }
   function drawNpc(ctx, sx, sy, npc) {
+    if (npc.sprite && window.Moshan.engine.drawSpriteNpc && window.Moshan.engine.drawSpriteNpc(ctx, sx, sy, npc)) return;
     ctx.save();
     ctx.translate(Math.round(sx), Math.round(sy));
     if (npc.role === "lore") {
@@ -377,8 +379,7 @@
       bx(ctx, -15, -26, 30, 6, "#8d8574");
       bx(ctx, -11, -72, 22, 23, "#efd9c4");
       bx(ctx, -6, -56, 12, 16, "#d8d2c4");
-      bx(ctx, -9, -62, 4, 3, "#3a332b");
-      bx(ctx, 5, -62, 4, 3, "#3a332b");
+      bx(ctx, -9, -62, 4, 3, "#3a332b"); bx(ctx, 5, -62, 4, 3, "#3a332b");
       bx(ctx, 13, -68, 4, 62, "#7a5230");
     } else if (npc.role === "side_request") {
       bx(ctx, -15, -48, 30, 42, "#2f4a72");
@@ -549,7 +550,7 @@
   function openDialog() {
     if (!el.dialog) return;
     if (el.dialogText) {
-      el.dialogText.innerHTML = "어이, 모산파 신입. <b>부적 한 장 제대로 못 그으면서</b> 마을을 어슬렁거릴 셈이야?<br />" +
+      el.dialogText.innerHTML = "어이, 파문당한 이단 놈. <b>부적 한 장 제대로 못 그으면서</b> 마을을 어슬렁거릴 셈이야?<br />" +
         "여기서 나랑 한 판. 이기면 이 길은 깔끔하게 비켜 주지.";
     }
     el.dialog.classList.remove("hidden");

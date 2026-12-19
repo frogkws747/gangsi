@@ -73,6 +73,18 @@
   }
 
   function drawKimGiryeok(ctx, x, y, time) {
+    var KS = window.Moshan.engine.kimSprites;
+    if (KS && KS.has("cast")) {
+      var b = Math.abs(Math.sin(time * 5)) * 5; // 비트 타며 통통
+      KS.draw(ctx, "cast", x, y + 44 - b, 132, { squash: 1 - b * 0.006 });
+      ctx.save();
+      ctx.fillStyle = "#ffe999";
+      ctx.font = "800 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("김이단", x, y + 60);
+      ctx.restore();
+      return;
+    }
     var bob = Math.sin(time * 5) * 3;
     ctx.save();
     ctx.translate(x, y + bob);
@@ -102,7 +114,7 @@
     ctx.fillStyle = "#ffe999";
     ctx.font = "800 13px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("김기럭", 0, 58);
+    ctx.fillText("김이단", 0, 58);
     ctx.restore();
   }
 

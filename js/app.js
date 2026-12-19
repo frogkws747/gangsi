@@ -952,6 +952,11 @@
   }
 
   function startRivalBattle() {
+    // v9: 라이벌전은 새 플레이 화면(play.html)에서 — 승패는 돌아올 때 menu_bridge.js 가 반영
+    if (window.Moshan.engine.startRivalPlay) {
+      window.Moshan.engine.startRivalPlay();
+      return;
+    }
     state.difficulty = "easy";
     setChipActive("diff-buttons", "data-diff", "easy");
     elDiffDesc.textContent = cfg.DIFF_INFO.easy.desc;

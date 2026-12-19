@@ -11,6 +11,8 @@
   S.SONG = {
     id: "gravity_anchor",
     title: "Gravity Anchor",
+    artist: "이단 강시 사무소 OST",
+    lpColor: "#ff4f9a", // 음악 저장고 LP판 라벨 색
     url: "./assets/stage/gravity_anchor.mp3",
     // AI 로 나눈 음원: 드럼+보컬(항상) / 베이스+멜로디(내 연주 = 키음). 못 받으면 url 원곡으로
     stems: { backing: "./assets/stage/ga_backing.mp3", lead: "./assets/stage/ga_lead.mp3" },
@@ -112,4 +114,15 @@
     }
     return { sections: sections, notes: notes, endSec: song.endSec };
   };
+
+  // ---------- 곡 목록 (곡을 더하면 여기에 S.SONGS.새곡id = {...} 로 등록) ----------
+  S.SONGS = S.SONGS || {};
+  S.SONGS[S.SONG.id] = S.SONG;
+  S.SONG_ORDER = [S.SONG.id]; // 스토리 진행 순서(처음 할 곡부터)
+
+  // play.html?song=곡id 로 들어오면 그 곡을 고른다
+  try {
+    var q = new URLSearchParams(window.location.search).get("song");
+    if (q && S.SONGS[q]) S.SONG = S.SONGS[q];
+  } catch (err) {}
 })();

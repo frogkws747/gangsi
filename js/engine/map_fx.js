@@ -280,7 +280,7 @@
   }
 
   // 블룸 + 틸트시프트: 지금까지 그린 캔버스를 작게 줄였다가 다시 키워 흐림을 만든다
-  function postBlur(ctx, s) {
+  function postBlur(ctx, s, dof) {
     var cv = ctx.canvas;
     var cw = cv.width;
     var ch = cv.height;
@@ -302,20 +302,24 @@
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // 틸트시프트: 위 22%·아래 18% 만 흐리게
+    // 틸트시프트: 깊이맵이 있으면 주인공 깊이에 초점(멀고 가까운 곳 흐림), 없으면 위 22%·아래 18%
     var bg = band.getContext("2d");
     bg.globalCompositeOperation = "source-over";
     bg.clearRect(0, 0, cw, ch);
     bg.imageSmoothingEnabled = true;
     bg.drawImage(mid, 0, 0, cw, ch);
     bg.globalCompositeOperation = "destination-in";
-    var g = bg.createLinearGradient(0, 0, 0, ch);
-    g.addColorStop(0, "rgba(0,0,0,1)");
-    g.addColorStop(0.22, "rgba(0,0,0,0)");
-    g.addColorStop(0.82, "rgba(0,0,0,0)");
-    g.addColorStop(1, "rgba(0,0,0,1)");
-    bg.fillStyle = g;
-    bg.fillRect(0, 0, cw, ch);
+    if (dof) {
+      bg.drawImage(dof, 0, 0, cw, ch);
+    } else {
+      var g = bg.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, "rgba(0,0,0,1)");
+      g.addColorStop(0.22, "rgba(0,0,0,0)");
+      g.addColorStop(0.82, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,1)");
+      bg.fillStyle = g;
+      bg.fillRect(0, 0, cw, ch);
+    }
     ctx.drawImage(band, 0, 0);
 
     // 블룸: 밝은 곳이 몽글몽글 번지게
@@ -346,13 +350,16 @@
     var camX = info.camX;
     var camY = info.camY;
 
+    var D = M.engine.mapDepth;
+    if (D) D.drawShade(ctx, info, p, s);
     grade(ctx, s);
+    if (D) D.drawFog(ctx, info, t, s);
     drawRays(ctx, t, s);
     drawWater(ctx, camX, camY, t, 0.55 + 0.45 * (1 - s.night));
     drawLights(ctx, camX, camY, t, s);
     spawnMotes(camX, camY, s);
     drawMotes(ctx, camX, camY, dt, s);
-    postBlur(ctx, s);
+    postBlur(ctx, s, D ? D.dofMask(camX, camY, info.px, info.py) : null);
   }
 
   // render 를 감싸서 효과를 덧붙인다(원래 render 는 그대로 먼저 실행)

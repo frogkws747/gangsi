@@ -65,7 +65,7 @@
   ],
   "spawns": {
     "player": {
-      "name": "김기럭",
+      "name": "김이단",
       "col": 6,
       "row": 15,
       "px": 532,
@@ -174,6 +174,15 @@
     }
   ],
   "npcs": [
+    {
+      "id": "npc_go_dalbae",
+      "name": "고달배",
+      "col": 4,
+      "row": 16,
+      "facing": "right",
+      "role": "partner",
+      "sprite": "go"
+    },
     {
       "id": "npc_neighbor_office",
       "name": "동네 아주머니",

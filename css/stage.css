@@ -136,3 +136,24 @@ html, body {
 .res-row { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 17px; }
 .res-row b { font-size: 19px; }
 .res-big { font-size: 46px; font-weight: 900; color: #ffd457; margin: 6px 0 10px; }
+
+/* v2: 본게임 플레이 화면(play.html) — 곡 제목 · 마을 복귀 */
+.hud-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-bottom: 4px; }
+.hud-top #hud-phase { margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-song {
+  font-size: 12px;
+  font-weight: 800;
+  color: #8fe8ff;
+  white-space: nowrap;
+  text-shadow: 0 0 8px rgba(120, 220, 255, 0.6);
+}
+.eyebrow { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.12em; color: #ffd457; font-weight: 800; }
+.song-title {
+  margin: 0 0 4px;
+  font-size: 30px;
+  line-height: 1.15;
+  color: #fff6dc;
+  text-shadow: 0 0 12px rgba(120, 220, 255, 0.8), 0 0 28px rgba(255, 80, 140, 0.55);
+}
+.village-btn { background: linear-gradient(180deg, #b9e08a, #6faa4a); color: #1b2a16; margin-bottom: 10px; }
+.hidden { display: none !important; }
