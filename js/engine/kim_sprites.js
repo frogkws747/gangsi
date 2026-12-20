@@ -5,6 +5,7 @@
  *   front 앞 · back 뒤 · left 왼쪽 · right 오른쪽 · cast 부적 던지기 · portrait 얼굴 · full 전신
  * 알바생 고달배도 같은 방식으로 불러 마을 NPC 로 그린다 (M.engine.goSprites, M.engine.drawSpriteNpc).
  *   고달배: front back left right snap(폰 찍기) panic(당황해서 뛰기) portrait full
+ *   미미(첫 앨범 보상 펫, mimi_pet.js 가 움직임): front back left right dance sleepy portrait full
  */
 (function () {
   var M = window.Moshan || (window.Moshan = {});
@@ -51,14 +52,16 @@
 
   // 그림으로 그리는 마을 NPC (npc.sprite === "go" 면 고달배).
   // 가까이 오면 폰을 들고 찰칵(snap), 평소엔 바라보는 방향 그림으로 숨쉬듯 살짝 들썩인다.
-  var SETS = { go: "goSprites" };
+  M.engine.mimiSprites = makeSet("mimi_", ["front", "back", "left", "right", "dance", "sleepy", "portrait", "full"]);
+  var SETS = { go: "goSprites", mimi: "mimiSprites" };
   M.engine.drawSpriteNpc = function (ctx, sx, sy, npc) {
     var set = M.engine[SETS[npc.sprite]];
     if (!set) return false;
     var t = performance.now() / 1000;
-    var name = npc.near && set.has("snap") ? "snap" : set.byFacing(npc.facing);
-    var bob = npc.near ? Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.1 + npc.col) * 0.8;
-    var ok = set.draw(ctx, name, sx, sy + 4 - bob, npc.near ? 100 : 98, { squash: 1 + Math.sin(t * 2.1) * 0.006 });
+    var name = npc.pose && set.has(npc.pose) ? npc.pose : npc.near && set.has("snap") ? "snap" : set.byFacing(npc.facing);
+    var bob = npc.lift != null ? npc.lift : npc.near ? Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.1 + npc.col) * 0.8;
+    var ok = set.draw(ctx, name, sx, sy + 4 - bob, npc.h || (npc.near ? 100 : 98),
+      { squash: npc.squash || 1 + Math.sin(t * 2.1) * 0.006, tilt: npc.tilt || 0 });
     if (ok && npc.near) { // 찰칵 플래시
       var f = (t * 1.3) % 1;
       if (f < 0.12) {
@@ -68,6 +71,17 @@
         ctx.beginPath(); ctx.arc(sx - 24, sy - 62, 10 + f * 120, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+    }
+    if (ok && npc.zzz) { // 졸 때 z 가 둥실
+      ctx.save();
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillStyle = "#e8f0ff";
+      for (var z = 0; z < 2; z++) {
+        var k = (t * 0.6 + z * 0.5) % 1;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+        ctx.fillText("z", sx + 14 + k * 12, sy - (npc.h || 98) - 2 - k * 20);
+      }
+      ctx.restore();
     }
     return ok;
   };

@@ -334,8 +334,7 @@
     ctx.translate(Math.round(sx), Math.round(sy - lift));
     if (facing === "left") ctx.scale(-1, 1);
     if (hop > 0) ctx.rotate(Math.sin(hop * Math.PI * 2) * 0.06);
-    bx(ctx, -12, -6, 10, 6, "#2b2018");
-    bx(ctx, 2, -6, 10, 6, "#2b2018");
+    bx(ctx, -12, -6, 10, 6, "#2b2018"); bx(ctx, 2, -6, 10, 6, "#2b2018");
     bx(ctx, -15, -46, 30, 36, "#3e6b5a");
     bx(ctx, -26, -44, 12, 9, "#3e6b5a");
     bx(ctx, 14, -44, 12, 9, "#3e6b5a");
@@ -516,6 +515,7 @@
     if (follower) items.push({ kind: "follower", y: follower.py, obj: follower });
     if (rival) items.push({ kind: "rival", y: rival.py, obj: rival });
     for (var i = 0; i < npcs.length; i++) items.push({ kind: "npc", y: npcs[i].py, obj: npcs[i] });
+    if (window.Moshan.engine.mapPet) window.Moshan.engine.mapPet.addItems(items, player, follower, dt);
     items.sort(function (a, b) { return a.y - b.y; });
 
     for (var k = 0; k < items.length; k++) {

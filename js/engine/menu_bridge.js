@@ -76,12 +76,33 @@
     });
   }
 
+  // 펫 칸: 첫 앨범 보상 미미 (잠김 / 얻음)
+  function renderPet() {
+    var shelf = $("record-shelf");
+    if (!shelf || !L.rewards) return;
+    L.rewards.check();
+    var card = $("pet-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "pet-card";
+      shelf.parentNode.insertBefore(card, shelf);
+    }
+    var info = L.REWARD_INFO.mimi;
+    var got = L.rewards.has("mimi");
+    card.className = "pet-card" + (got ? " got" : " locked");
+    card.innerHTML = '<img src="' + esc(info.img) + '" alt="">' +
+      "<span><b>" + (got ? "🐾 " + esc(info.name) + " 함께하는 중" : "🔒 첫 앨범 보상 · ???") + "</b>" +
+      "<small>" + (got ? "마을에서 졸졸 따라다녀요" : "첫 앨범 곡을 모두 C 이상으로 깨면 아기 강시가 따라와요") + "</small></span>";
+  }
+
   renderPlay();
   renderShelf();
+  renderPet();
   // 다른 탭/뒤로가기로 돌아왔을 때 목록 새로고침
   window.addEventListener("pageshow", function () {
     renderPlay();
     renderShelf();
+    renderPet();
     document.querySelectorAll(".lp.spinning").forEach(function (el) { el.classList.remove("spinning"); });
   });
 

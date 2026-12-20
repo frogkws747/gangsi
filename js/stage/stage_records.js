@@ -3,6 +3,8 @@
  * - L.records.add(song, result): 완주하면 등록/갱신 (최고 등급·정확도·플레이 횟수·마지막 플레이)
  * - L.records.list(): 최근에 한 곡부터 정렬된 목록
  * - L.records.has(songId)
+ * - L.albums: 앨범 목록. 앨범의 곡을 모두 C 등급 이상으로 깨면 보상(펫 등)을 준다.
+ * - L.rewards.has("mimi") / L.rewards.check(): 새로 얻은 보상 id 목록 (주소에 ?mimi=1 이면 시험용으로 바로 받음)
  */
 (function () {
   var L = (window.GangsiLab = window.GangsiLab || {});
@@ -52,6 +54,50 @@
     },
     has: function (songId) {
       return !!load()[songId];
+    }
+  };
+
+  // ---------- 앨범 · 보상 ----------
+  // 곡을 더 만들면 songs 에 곡 id 를 넣는다. 다 깨면 reward 를 받는다.
+  L.albums = [
+    { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi" }
+  ];
+  L.REWARD_INFO = {
+    mimi: { name: "아기 강시 미미", desc: "마을에서 펫처럼 졸졸 따라다녀요", img: "./assets/chars/mimi_portrait.webp?v=1" }
+  };
+  var RKEY = "gangsi_rewards_v1";
+  function loadR() {
+    try { return JSON.parse(window.localStorage.getItem(RKEY) || "{}") || {}; } catch (err) { return {}; }
+  }
+  function albumCleared(al) {
+    var data = load();
+    for (var i = 0; i < al.songs.length; i++) {
+      var r = data[al.songs[i]];
+      if (!r || (RANK_ORDER[r.bestRank] || 0) < RANK_ORDER.C) return false;
+    }
+    return al.songs.length > 0;
+  }
+  L.rewards = {
+    has: function (id) { return !!loadR()[id]; },
+    albumCleared: function (albumId) {
+      for (var i = 0; i < L.albums.length; i++) if (L.albums[i].id === albumId) return albumCleared(L.albums[i]);
+      return false;
+    },
+    // 새로 깬 앨범의 보상을 저장하고, 새로 얻은 보상 id 들을 돌려준다
+    check: function () {
+      var got = loadR(), fresh = [];
+      var test = /[?&]mimi=1\b/.test(window.location.search);
+      for (var i = 0; i < L.albums.length; i++) {
+        var al = L.albums[i];
+        if (!got[al.reward] && (albumCleared(al) || (test && al.reward === "mimi"))) {
+          got[al.reward] = { at: Date.now(), album: al.id };
+          fresh.push(al.reward);
+        }
+      }
+      if (fresh.length) {
+        try { window.localStorage.setItem(RKEY, JSON.stringify(got)); } catch (err) {}
+      }
+      return fresh;
     }
   };
 })();

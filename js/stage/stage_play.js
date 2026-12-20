@@ -40,6 +40,16 @@
         : "💿 음악 저장고 기록 갱신 · 최고 " + r.bestRank + " (" + r.bestAcc + "%) · " + r.plays + "회째";
       body.appendChild(note);
     }
+    var fresh = L.rewards ? L.rewards.check() : [];
+    fresh.forEach(function (id) {
+      var info = L.REWARD_INFO && L.REWARD_INFO[id];
+      if (!info || !body) return;
+      var box = document.createElement("div");
+      box.className = "reward-pop";
+      box.innerHTML = '<img src="' + info.img + '" alt="">' +
+        "<p><b>🎁 첫 앨범 클리어! 보상: " + info.name + "</b><br>" + info.desc + "</p>";
+      body.appendChild(box);
+    });
     lastWin = (res.acc || 0) >= 45; // C 등급 이상이면 라이벌전 승리
     if (fromVillage && $("btn-village-back")) {
       $("btn-village-back").classList.remove("hidden");
