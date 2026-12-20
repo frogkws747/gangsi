@@ -96,7 +96,8 @@
       if (!cool && hits >= 2 && rng() < P.pRush) {
         // 그림 그리기: 단획을 이어 그어 별 ☆ · 십자가 ✝ · 만자 卍 · X자 ✕ 완성 (lab_core.js L.FIGURES)
         if (L.FIGURES && rng() < (P.pStar || 0.3)) {
-          var names = Object.keys(L.FIGURES), fig = L.FIGURES[names[Math.floor(rng() * names.length)]](rng), total = 0;
+          var groups = L.FIGURE_GROUPS || [Object.keys(L.FIGURES)], names = groups[Math.floor(rng() * groups.length)]; // 그림 반 · 한글 반
+          var fig = L.FIGURES[names[Math.floor(rng() * names.length)]](rng), total = 0;
           fig.forEach(function (f) { total += f[1] + f[2]; });
           if (cur + total + 1 <= b1) {
             for (var e = 0; e < fig.length; e++) {

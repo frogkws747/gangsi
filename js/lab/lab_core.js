@@ -223,15 +223,15 @@
   }
 
   // 원: 맨 위에서 시계 방향 한 바퀴(길게 끄는 소리용)
-  function circleStroke() {
-    var cx = 270, cy = 470, r = 125;
+  function circleStroke(ox, oy, or, oid, olabel) {
+    var cx = ox || 270, cy = oy || 470, r = or || 125;
     var path = [];
     for (var i = 0; i <= 48; i++) {
       var a = -Math.PI / 2 + (i / 48) * Math.PI * 2;
       path.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
     }
     return {
-      id: "circle", label: "원 한 바퀴", short: "원 ○", dirs: ["R", "D", "L", "U", "R"], path: path,
+      id: oid || "circle", label: olabel || "원 한 바퀴", short: olabel || "원 ○", dirs: ["R", "D", "L", "U", "R"], path: path,
       gates: [
         { x: cx, y: cy - r, kind: "start" },
         { x: cx + r, y: cy, kind: "mid" },
@@ -320,6 +320,13 @@
   L.STROKES.dash_x_1 = figStroke("dash_x_1", "X자 ✕", "xmark", [100, 300], [440, 640]);
   L.STROKES.dash_x_2 = figStroke("dash_x_2", "X자 ✕", "xmark", [440, 300], [100, 640]);
 
+  // Z자: ㄱ자 꺾는 획(위 가로 → 대각선으로 왼아래) + 아래 가로 ㅡ
+  var zk = polyStroke("dash_z_1", "Z자", "Z자", ["R", "DL"], [[130, 320], [410, 320], [130, 620]],
+    { axes: [{ d: "R", a: 0 }, { d: "DL", a: Math.atan2(300, -280) }], axisTol: (30 * Math.PI) / 180 });
+  zk.shape = "zmark";
+  L.STROKES.dash_z_1 = zk;
+  L.STROKES.dash_z_2 = figStroke("dash_z_2", "Z자", "zmark", [130, 620], [410, 620]);
+
   // 그림 하나 = [[획 id, 박, 다음 획까지 쉼], ...]. rnd = 0~1 난수 함수 (시작 자리·방향을 섞음)
   L.FIGURES = {
     star: function (rnd) {
@@ -333,12 +340,19 @@
       for (var k = 0; k < 4; k++) out.push(["dash_w_" + arms[(k0 + k) % 4], 1, 1]); // 매번 가운데로 돌아가야 해서 1박 쉼
       return out;
     },
+    zmark: function () {
+      return [["dash_z_1", 1.5, 0.5], ["dash_z_2", 1, 1]];
+    },
     xmark: function (rnd) {
       var a = ["dash_x_1", 1, 1], b = ["dash_x_2", 1, 1];
       return rnd() < 0.5 ? [a, b] : [b, a];
     }
   };
-  L.FIGURE_NAME = { star: "☆ 별 완성!", cross: "✝ 십자가 완성!", manja: "卍 만자 완성!", xmark: "✕ X자 완성!" };
+  // 다른 파일(stage_hangul.js)에서 그림 획을 만들 수 있게 내보냄
+  L.polyStroke = polyStroke;
+  L.figStroke = figStroke;
+  L.circleStroke = circleStroke;
+  L.FIGURE_NAME = { star: "☆ 별 완성!", cross: "✝ 십자가 완성!", manja: "卍 만자 완성!", xmark: "✕ X자 완성!", zmark: "Z 완성!" };
 
   L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓", UR: "↗", DR: "↘", DL: "↙", UL: "↖" };
 
