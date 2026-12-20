@@ -223,7 +223,8 @@
       }
     },
 
-    draw: function (ctx, t, w, h, bounce) {
+    draw: function (ctx, t, w, h, bounce, x0) {
+      x0 = x0 || 0; // 가로 화면에서는 강시 칸이 화면 왼쪽/오른쪽 반
       var s = S.neon.slotAt(t);
       if (!s || !imgs.length) return;
       var o = imgs[s.k % imgs.length];
@@ -239,14 +240,14 @@
         sc = (h * 0.92) / ih;
         dw = iw * sc;
         dh = ih * sc;
-        dx = (w - dw) / 2;
+        dx = x0 + (w - dw) / 2;
         dy = h * 0.02;
       } else {
         // 세로 화면 높이의 약 3/4 크기로: 머리와 발이 부적판 위아래로 보이게
         sc = (h / ih) * 0.78;
         dw = iw * sc;
         dh = ih * sc;
-        dx = (w - dw) / 2;
+        dx = x0 + (w - dw) / 2;
         dy = (h - dh) / 2;
       }
 
@@ -256,7 +257,7 @@
       var pos = (t - song.firstBeatSec) / beatSec;
       var down = Math.floor(pos) % song.beatsPerBar === 0;
       var zoom = 1 + bounce * (down ? 0.055 : 0.028) + imp.zoom;
-      var px = w / 2;
+      var px = x0 + w / 2;
       var py = h * 0.3;
       var rot = s.phase >= 3 ? Math.sin(pos * Math.PI * 0.5) * 0.025 : 0;
       var shx = imp.red > 0.05 ? (hash(Math.floor(t * 40)) - 0.5) * 22 * imp.red : 0;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#120d16" />
   <title>이단 강시 사무소 — 플레이</title>
-  <link rel="stylesheet" href="./css/stage.css?v=3" />
+  <link rel="stylesheet" href="./css/stage.css?v=5" />
 </head>
 <body>
   <canvas id="stage-canvas"></canvas>
@@ -21,6 +21,7 @@
       <div class="timeline"><div id="timeline-sections"></div><div id="timeline-head"></div></div>
     </div>
     <div id="hud-combo">0</div>
+    <button id="btn-swap" class="mini-btn swap-btn" aria-label="좌우 바꾸기">↔</button>
   </header>
 
   <section id="start-screen" class="screen">
@@ -38,6 +39,8 @@
       <li class="dance">⚔️ 기럭 도사 — 일도양단!</li>
     </ol>
     <p class="how">시작 관문에서 누르고 가이드를 따라 이어 긋다가, <b>빨간 원이 닫힐 때 손 떼기</b>. 보라색 ♪ 꼭짓점은 그 박자에 지나가기.</p>
+    <button id="btn-hand" class="hand-btn">✋ 오른손: 부적판 오른쪽  ↔ 바꾸기</button>
+    <p class="rotate-tip">📱 폰을 <b>가로로</b> 돌리면 한쪽은 춤추는 강시, 한쪽은 부적판!</p>
     <button id="btn-start" class="big-btn">▶ 시작</button>
     <p id="load-status" class="status">음악 불러오는 중…</p>
     <div class="links">
@@ -69,8 +72,9 @@
   <script src="./js/stage/stage_records.js?v=2"></script>
   <script src="./js/stage/stage_clips.js?v=2"></script>
   <script src="./js/stage/stage_stems.js?v=1"></script>
-  <script src="./js/stage/stage_neon.js?v=2"></script>
-  <script src="./js/stage/stage_main.js?v=9"></script>
+  <script src="./js/stage/stage_neon.js?v=3"></script>
+  <script src="./js/stage/stage_layout.js?v=1"></script>
+  <script src="./js/stage/stage_main.js?v=10"></script>
   <script src="./js/stage/stage_play.js?v=2"></script>
 </body>
 </html>

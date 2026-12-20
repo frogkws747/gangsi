@@ -55,14 +55,27 @@
     canvas.height = Math.round(viewH * dpr);
     canvas.style.width = viewW + "px";
     canvas.style.height = viewH + "px";
-    scale = Math.min(viewW / L.BOARD_W, viewH / L.BOARD_H);
-    offX = (viewW - L.BOARD_W * scale) / 2;
-    offY = (viewH - L.BOARD_H * scale) / 2;
+    // 세로 = 위 강시 · 아래 부적판, 가로 = 좌우 반반 (stage_layout.js)
+    lay = S.layout.compute(viewW, viewH);
+    scale = lay.scale;
+    offX = lay.offX;
+    offY = lay.offY;
+    PAPER_DY = lay.paperDY;
+    L.fire.shiftY = PAPER_DY;
   }
 
-  // 부적판(획 입력 자리)을 화면 아래쪽으로 내린 만큼. 획 좌표는 그대로 두고 그릴 때·터치 받을 때만 옮긴다
+  // 부적판(획 입력 자리)을 옮긴 만큼. 획 좌표는 그대로 두고 그릴 때·터치 받을 때만 옮긴다
   var PAPER_DY = 250;
-  L.fire.shiftY = PAPER_DY;
+  var lay = null;
+  S.layout.onChange(function () {
+    // 손 바꾸기: 긋던 획은 취소하고 바로 다시 배치
+    if (drawing) {
+      drawing = null;
+      la.setBrushSpeed(0);
+      L.fire.cancel();
+    }
+    resize();
+  });
 
   function toBoard(e) {
     var r = canvas.getBoundingClientRect();
@@ -152,6 +165,7 @@
     // 폰 자동재생 잠금 풀기: 터치 순간에 모든 클립을 한 번 재생했다 멈춤
     S.clips.prewarm();
     S.neon.prewarm();
+    S.layout.goLandscape();
     mode = "loading";
     $("btn-start").disabled = true;
     $("btn-retry").disabled = true;
@@ -305,7 +319,7 @@
     S.neon.kick(gf * cm);
     S.stems.setLead(true, actx); // 성공 → 내 연주(베이스+멜로디)가 다시 울림
     if (combo % 10 === 0) {
-      fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, 215);
+      fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, lay.popY(215, 560));
       S.neon.burst();
     }
   }
@@ -328,7 +342,7 @@
     S.neon.missHit();
     S.stems.setLead(false, actx); // 놓침 → 내 연주가 쑥 빠짐
     vibrate([8, 40, 8]);
-    fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, 300);
+    fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, lay.popY(300, 470));
   }
 
   function popupResult(g, res) {
@@ -426,7 +440,7 @@
     if (sec && sec.index !== secIdx) {
       secIdx = sec.index;
       $("hud-phase").textContent = sec.type === "dance" ? "🕺 " + sec.name : sec.phase + "페이즈 · " + sec.name;
-      if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, 470);
+      if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, lay.popY(470, 470));
       else S.stems.setLead(true, actx); // 댄스 구간은 곡 전체가 나오게
     }
     S.clips.update(t, chart);
@@ -474,12 +488,13 @@
     ctx.fillStyle = "#120d16";
     ctx.fillRect(0, 0, viewW, viewH);
     var glow = 0.25 + 0.25 * bounce * (PHASE_BOUNCE[phase] || 0.5);
-    var g = ctx.createRadialGradient(viewW / 2, viewH * 0.45, 10, viewW / 2, viewH * 0.45, Math.max(viewW, viewH) * 0.75);
+    var cx = lay.dance.x + lay.dance.w / 2;
+    var g = ctx.createRadialGradient(cx, viewH * 0.45, 10, cx, viewH * 0.45, Math.max(viewW, viewH) * 0.75);
     g.addColorStop(0, "rgba(" + c.join(",") + "," + glow.toFixed(3) + ")");
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, viewW, viewH);
-    if (mode === "playing") S.neon.draw(ctx, t, viewW, viewH, bounce);
+    if (mode === "playing") S.neon.draw(ctx, t, lay.dance.w, viewH, bounce, lay.dance.x);
   }
 
   function drawPaper(bounce, phase) {
@@ -606,7 +621,7 @@
         ctx.textAlign = "center";
         ctx.font = "700 18px sans-serif";
         ctx.fillStyle = "#fbf4e2";
-        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, 252);
+        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land ? 196 : 252);
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);
@@ -631,6 +646,7 @@
   // ---------- 연결 ----------
   $("btn-start").addEventListener("click", onStart);
   $("btn-retry").addEventListener("click", onStart);
+  $("btn-swap").addEventListener("click", function () { S.layout.toggleHand(); });
   $("btn-quit").addEventListener("click", function () { quit("나갔어요. 다시 시작할 수 있어요"); });
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
