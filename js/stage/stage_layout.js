@@ -63,11 +63,15 @@
         };
       }
       var ins = insets();
-      var half = viewW / 2;
+      // 강시(무대) 쪽 몫: 기본 반반, 배틀은 전장 60% (S.layout.fieldShare)
+      var fw = Math.round(viewW * (S.layout.fieldShare || 0.5));
+      var hw = viewW - fw;
+      document.body.style.setProperty("--hand", (hw / viewW * 100).toFixed(2) + "%");
+      document.body.style.setProperty("--field", (fw / viewW * 100).toFixed(2) + "%");
       var left = hand === "left";
       // 그리는 쪽 칸 (노치 쪽 여백은 빼고)
-      var dx0 = left ? ins.l : half;
-      var dw = half - (left ? ins.l : ins.r);
+      var dx0 = left ? ins.l : fw;
+      var dw = hw - (left ? ins.l : ins.r);
       // 보여 줄 부적판 범위: 가로 0~540, 세로 170~700 (안내 글씨 + 부적)
       var TOP = 170, H = 530;
       var s = Math.min(dw / L.BOARD_W, viewH / H);
@@ -75,7 +79,7 @@
       return {
         land: true, scale: s, paperDY: paperDY,
         offX: dx0 + (dw - L.BOARD_W * s) / 2, offY: (viewH - H * s) / 2,
-        dance: { x: left ? half : 0, w: half },
+        dance: { x: left ? hw : 0, w: fw },
         popY: function (portraitY, landY) { return landY + paperDY; }
       };
     }

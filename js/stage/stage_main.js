@@ -181,6 +181,7 @@
   function begin() {
     chart = S.buildChart(song);
     S.neon.build(chart);
+    if (S.arena) S.arena.reset(chart);
     cur = 0;
     drawing = null;
     combo = 0;
@@ -322,6 +323,7 @@
       fx.popup(combo + " 콤보!", "", "#ffb347", 1.15, 270, lay.popY(215, 560));
       S.neon.burst();
     }
+    if (S.arena) S.arena.hit(g, combo, gf * cm);
   }
 
   function resolveMiss(n, reason, res, pt, points) {
@@ -343,6 +345,7 @@
     S.stems.setLead(false, actx); // 놓침 → 내 연주가 쑥 빠짐
     vibrate([8, 40, 8]);
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, lay.popY(300, 470));
+    if (S.arena) S.arena.miss();
   }
 
   function popupResult(g, res) {
@@ -440,11 +443,16 @@
     if (sec && sec.index !== secIdx) {
       secIdx = sec.index;
       $("hud-phase").textContent = sec.type === "dance" ? "🕺 " + sec.name : sec.phase + "페이즈 · " + sec.name;
-      if (sec.type === "play") fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, lay.popY(470, 470));
+      if (sec.type === "play" && !S.arena) fx.popup(sec.phase + "페이즈", sec.name, "#ffd457", 1.2, 270, lay.popY(470, 470));
       else S.stems.setLead(true, actx); // 댄스 구간은 곡 전체가 나오게
     }
     S.clips.update(t, chart);
     S.neon.update(t);
+    if (S.arena) {
+      // 배틀(battle.html): 승부가 나면 곡 도중이라도 끝
+      S.arena.update(t, dt, sec);
+      if (S.arena.over()) return finish();
+    }
 
     // 놓친 획 정리: 마지막 박 + GOOD 폭이 지나면 MISS (그리는 중이면 0.4초까지 기다림)
     while (cur < chart.notes.length) {
@@ -494,7 +502,15 @@
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, viewW, viewH);
-    if (mode === "playing") S.neon.draw(ctx, t, lay.dance.w, viewH, bounce, lay.dance.x);
+    if (mode !== "playing") return;
+    if (S.arena) S.arena.draw(ctx, t, arenaRect(), bounce);
+    else S.neon.draw(ctx, t, lay.dance.w, viewH, bounce, lay.dance.x);
+  }
+
+  // 배틀 무대 자리(화면 px): 가로 = 강시 쪽 반, 세로 = 부적판 위쪽
+  function arenaRect() {
+    if (lay.land) return { x: lay.dance.x, y: 0, w: lay.dance.w, h: viewH };
+    return { x: 0, y: 0, w: viewW, h: Math.max(200, offY + (225 + PAPER_DY) * scale) };
   }
 
   function drawPaper(bounce, phase) {
@@ -663,6 +679,7 @@
     songTime: songT,
     getCounts: function () { return counts; },
     getMode: function () { return mode; },
+    isDrawing: function () { return !!drawing; },
     shownClip: function () { return S.clips.shown(); },
     clipTime: function (id) { return S.clips.time(id); },
     boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + (y + PAPER_DY) * scale }; }

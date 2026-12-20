@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120d16" />
+  <title>이단 강시 사무소 — 배틀 시험판</title>
+  <link rel="stylesheet" href="./css/stage.css?v=6" />
+  <link rel="stylesheet" href="./css/battle.css?v=3" />
+</head>
+<body>
+  <canvas id="stage-canvas"></canvas>
+
+  <!-- 강시 댄스 영상: 댄스 구간에만 페이드 인/아웃 (소리 없음, 음악은 Web Audio) -->
+  <div id="clip-layer"></div>
+  <div id="dance-label" class="dance-label">🕺 강시 댄스 타임!</div>
+
+  <header id="hud" class="hidden">
+    <button id="btn-quit" class="mini-btn" aria-label="나가기">✕</button>
+    <div class="hud-mid">
+      <div class="hud-top"><span id="hud-song" class="hud-song">♪ Gravity Anchor</span><span id="hud-phase">초기</span></div>
+      <div class="timeline"><div id="timeline-sections"></div><div id="timeline-head"></div></div>
+    </div>
+    <div id="hud-combo">0</div>
+    <button id="btn-swap" class="mini-btn swap-btn" aria-label="좌우 바꾸기">↔</button>
+  </header>
+
+  <section id="start-screen" class="screen">
+    <p class="eyebrow">이단 강시 사무소 · 시험판</p>
+    <h1 class="song-title">⚔️ 부적 대전</h1>
+    <p class="song">이단(대장) 앞의 내 부대 vs 원귀 대장 · 3페이즈 · 끝나면 남은 체력으로 판정</p>
+    <div class="party-box"><b>내 파티</b> <span id="party-list"></span></div>
+    <div id="phase-pick" class="phase-pick"></div>
+    <p class="how small-how">획 하나 = 공격 1번. 판정이 좋을수록 슬롯 릴이 맞아 동료가 합류·강화돼요. 🎵 = 파티 동료의 메인곡 (공격 속성은 공격력↑, 군중제어는 확률↑)</p>
+    <button id="btn-hand" class="hand-btn">✋ 오른손: 부적판 오른쪽  ↔ 바꾸기</button>
+    <p class="rotate-tip">📱 폰을 <b>가로로</b> 돌리면 한쪽은 춤추는 강시, 한쪽은 부적판!</p>
+    <button id="btn-start" class="big-btn">▶ 시작</button>
+    <p id="load-status" class="status">음악 불러오는 중…</p>
+    <div class="links">
+      <a href="./play.html">🎵 리듬게임</a>
+      <a href="./index.html?menu=1">← 메뉴</a>
+    </div>
+  </section>
+
+  <section id="result-screen" class="screen hidden">
+    <h1 id="result-title">완주!</h1>
+    <div id="result-body"></div>
+        <button id="btn-retry" class="big-btn">↺ 다시 하기</button>
+    <div class="links">
+      <a href="./play.html">🎵 리듬게임</a>
+      <a href="./index.html?menu=1">← 메뉴</a>
+    </div>
+  </section>
+
+  <!-- 일반 스크립트 순서 로드 (ES 모듈 아님) -->
+  <script src="./js/lab/lab_core.js?v=5"></script>
+  <script src="./js/lab/lab_audio.js?v=6"></script>
+  <script src="./js/lab/lab_sfx.js?v=6"></script>
+  <script src="./js/lab/lab_judge.js?v=5"></script>
+  <script src="./js/lab/lab_fx.js?v=5"></script>
+  <script src="./js/lab/lab_fx2.js?v=6"></script>
+  <script src="./js/lab/lab_fire.js?v=8"></script>
+  <script src="./js/stage/stage_chart.js?v=4"></script>
+  <script src="./js/stage/stage_records.js?v=2"></script>
+  <script src="./js/stage/stage_clips.js?v=2"></script>
+  <script src="./js/stage/stage_stems.js?v=1"></script>
+  <script src="./js/stage/stage_neon.js?v=3"></script>
+  <script src="./js/stage/stage_layout.js?v=2"></script>
+  <script src="./js/battle/battle_rules.js?v=2"></script>
+  <script src="./js/battle/battle_field.js?v=3"></script>
+  <script src="./js/battle/battle_main.js?v=3"></script>
+  <script src="./js/stage/stage_main.js?v=12"></script>
+</body>
+</html>

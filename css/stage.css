@@ -178,8 +178,8 @@ html, body {
 body.land .rotate-tip { display: none; }
 .swap-btn { display: none; font-size: 20px; }
 body.land .swap-btn { display: block; }
-body.land #hud { left: 0; right: 50%; max-width: none; margin: 0; padding-left: calc(12px + env(safe-area-inset-left)); }
-body.land.draw-left #hud { left: 50%; right: 0; padding-left: 12px; padding-right: calc(12px + env(safe-area-inset-right)); }
+body.land #hud { left: 0; right: var(--hand, 50%); max-width: none; margin: 0; padding-left: calc(12px + env(safe-area-inset-left)); }
+body.land.draw-left #hud { left: var(--hand, 50%); right: 0; padding-left: 12px; padding-right: calc(12px + env(safe-area-inset-right)); }
 body.land #clip-layer video:not(.contain) { right: auto; width: 50%; }
 body.land.draw-left #clip-layer video:not(.contain) { left: 50%; }
 body.land .dance-label { left: 25%; bottom: calc(8% + env(safe-area-inset-bottom)); font-size: 18px; }
