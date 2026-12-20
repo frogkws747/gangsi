@@ -282,11 +282,11 @@
       ctx.save();
       ctx.globalAlpha = B.me.hurt > 0 && Math.floor(t * 30) % 2 === 0 ? 0.4 : 1;
       ctx.translate(mx, 0);
-      if (casting && right) ctx.scale(-1, 1); // 명령 자세 그림은 오른쪽을 향함 → 적이 왼쪽(내 진영 오른쪽)이면 뒤집기
+      if (casting && !right) ctx.scale(-1, 1); // 명령 자세 그림은 얼굴이 왼쪽을 봄 → 적이 오른쪽(왼손 설정)이면 뒤집기
       var lift = casting ? Math.sin(t * 14) * 2 : 0;
       ctx.drawImage(idan, -iw / 2, gy - ih + lift, iw, ih);
       ctx.restore();
-      handX = casting ? mx + (right ? 1 : -1) * iw * 0.28 : mx + (right ? -1 : 1) * iw * 0.28; // 불붙은 부적을 든 손
+      handX = mx + (right ? -1 : 1) * iw * 0.28; // 불붙은 부적을 든 손 (적 쪽)
       handY = gy - ih * 0.78;
     }
     if (casting) {
