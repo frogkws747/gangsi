@@ -5,6 +5,7 @@
  * - L.records.has(songId)
  * - L.albums: 앨범 목록. 앨범의 곡을 모두 C 등급 이상으로 깨면 보상(펫 등)을 준다.
  * - L.rewards.has("mimi") / L.rewards.check(): 새로 얻은 보상 id 목록 (주소에 ?mimi=1 이면 시험용으로 바로 받음)
+ * - 미미 황금 옷: 첫 앨범을 S 랭크로 깨면 (시험: ?mimigold=1). L.rewards.mimiSkin() = 지금 입은 옷 그림 이름
  */
 (function () {
   var L = (window.GangsiLab = window.GangsiLab || {});
@@ -60,20 +61,21 @@
   // ---------- 앨범 · 보상 ----------
   // 곡을 더 만들면 songs 에 곡 id 를 넣는다. 다 깨면 reward 를 받는다.
   L.albums = [
-    { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi" }
+    { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi", goldReward: "mimi_gold" }
   ];
   L.REWARD_INFO = {
-    mimi: { name: "아기 강시 미미", desc: "마을에서 펫처럼 졸졸 따라다녀요", img: "./assets/chars/mimi_portrait.webp?v=1" }
+    mimi: { title: "🎁 첫 앨범 클리어!", name: "아기 강시 미미", desc: "마을에서 펫처럼 졸졸 따라다녀요", img: "./assets/chars/mimi_portrait.webp?v=1" },
+    mimi_gold: { title: "🏆 S랭크 달성!", name: "미미 황금 옷", desc: "미미가 반짝이는 황금 옷으로 갈아입어요 (마을 · 배틀)", img: "./assets/chars/mimi_gold_portrait.webp?v=1" }
   };
   var RKEY = "gangsi_rewards_v1";
   function loadR() {
     try { return JSON.parse(window.localStorage.getItem(RKEY) || "{}") || {}; } catch (err) { return {}; }
   }
-  function albumCleared(al) {
+  function albumCleared(al, minRank) {
     var data = load();
     for (var i = 0; i < al.songs.length; i++) {
       var r = data[al.songs[i]];
-      if (!r || (RANK_ORDER[r.bestRank] || 0) < RANK_ORDER.C) return false;
+      if (!r || (RANK_ORDER[r.bestRank] || 0) < RANK_ORDER[minRank || "C"]) return false;
     }
     return al.songs.length > 0;
   }
@@ -87,17 +89,35 @@
     check: function () {
       var got = loadR(), fresh = [];
       var test = /[?&]mimi=1\b/.test(window.location.search);
+      var testGold = /[?&]mimigold=1\b/.test(window.location.search);
       for (var i = 0; i < L.albums.length; i++) {
         var al = L.albums[i];
-        if (!got[al.reward] && (albumCleared(al) || (test && al.reward === "mimi"))) {
+        if (!got[al.reward] && (albumCleared(al) || ((test || testGold) && al.reward === "mimi"))) {
           got[al.reward] = { at: Date.now(), album: al.id };
           fresh.push(al.reward);
+        }
+        // S 랭크 보상 (황금 옷)
+        if (al.goldReward && !got[al.goldReward] && (albumCleared(al, "S") || (testGold && al.goldReward === "mimi_gold"))) {
+          got[al.goldReward] = { at: Date.now(), album: al.id };
+          fresh.push(al.goldReward);
         }
       }
       if (fresh.length) {
         try { window.localStorage.setItem(RKEY, JSON.stringify(got)); } catch (err) {}
       }
       return fresh;
+    },
+    // 미미가 지금 입은 옷: 황금 옷이 있으면 기본은 황금, 메뉴에서 바꿔 입을 수 있음
+    mimiSkin: function () {
+      if (!L.rewards.has("mimi_gold")) return "mimi";
+      var pref = null;
+      try { pref = window.localStorage.getItem("gangsi_mimi_skin"); } catch (err) {}
+      return pref === "basic" ? "mimi" : "mimi_gold";
+    },
+    toggleMimiSkin: function () {
+      var next = L.rewards.mimiSkin() === "mimi_gold" ? "basic" : "gold";
+      try { window.localStorage.setItem("gangsi_mimi_skin", next); } catch (err) {}
+      return L.rewards.mimiSkin();
     }
   };
 })();

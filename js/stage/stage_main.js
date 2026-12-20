@@ -196,7 +196,7 @@
     stopMusic();
     musicGain = actx.createGain();
     musicGain.gain.value = 0.9;
-    musicGain.connect(actx.destination);
+    musicGain.connect(S.musicOut ? S.musicOut(actx) : actx.destination); // 배틀: 느낌 바꾸기 효과를 거쳐 나감
     songStart = actx.currentTime + 0.25;
     if (S.stems.ready()) {
       S.stems.start(actx, songStart, musicGain);

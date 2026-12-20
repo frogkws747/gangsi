@@ -1,9 +1,10 @@
 /**
- * 부적 대전 — 규칙 (battle v2, 줄다리기)
+ * 부적 대전 — 규칙 (battle v3, 줄다리기)
  * - 이단(대장) 앞에 내 강시·원귀 부대, 반대편엔 원귀 대장과 원귀 부대. 가운데 최전선을 서로 밀어붙인다
  * - 획 하나 = 공격 1번: 슬롯 릴 3칸이 판정에 따라 멈추고 → 나온 동료가 부대에 합류/강화 → 부대 전체가 공격
- * - 페이즈마다 고른 곡의 속성(불·얼음·화상·수면)이 그 페이즈 모든 공격에 붙는다
- * - 메인곡 시너지: 파티에 그 곡이 메인곡인 동료가 있으면 → 공격 속성은 공격력 +%, 군중제어는 확률·지속 ↑
+ * - 메인 음악은 배틀 내내 그대로, LP판을 돌려 "느낌"만 바꾼다: 강렬(불)·차갑게(얼음)·애절(화상)·느긋(수면)
+ *   느낌 = 지금 공격에 붙는 속성. 배틀 중 언제든 바꿀 수 있고(다음 박에 적용), 페이즈마다 많이 쓴 색이 기록된다
+ * - 메인곡 시너지: 파티에 그 메인 음악이 자기 곡인 동료가 있으면 → 공격 속성은 공격력 +%, 군중제어는 확률·지속 ↑
  * - 끝: 대장 체력 0 → 즉시 승부, 3페이즈가 끝나면 남은 체력으로 판정
  * - 온라인 대비: 판정은 각자 폰에서, 전투는 "결과(등급·릴) → 계산"만. 같은 결과면 누가 계산해도 같은 전투
  */
@@ -12,31 +13,47 @@
   var S = L.stage;
 
   // ---------- 데이터 ----------
+  // 느낌(= 속성). feel = LP판에 적힌 이름
   var ELEMENTS = {
-    fire: { name: "강한 불", icon: "🔥", color: "#ff7a2a", mult: 1.35, desc: "피해 크게" },
-    ice: { name: "강한 얼음", icon: "❄️", color: "#7fe0ff", mult: 1.1, desc: "적 느려짐 (힘 -30%)" },
-    burn: { name: "불 + 화상", icon: "♨️", color: "#ff4f6a", mult: 1.0, desc: "3초 동안 화상 피해" },
-    sleep: { name: "수면 (군중제어)", icon: "💤", color: "#c9a7ff", mult: 0.75, desc: "적 공격을 잠재움" }
+    fire: { feel: "강렬하게", name: "강한 불", icon: "🔥", color: "#ff7a2a", mult: 1.35, desc: "피해 크게" },
+    ice: { feel: "차갑게", name: "강한 얼음", icon: "❄️", color: "#7fe0ff", mult: 1.1, desc: "적 느려짐 (힘 -30%)" },
+    burn: { feel: "애절하게", name: "불 + 화상", icon: "♨️", color: "#ff4f6a", mult: 1.0, desc: "3초 동안 화상 피해" },
+    sleep: { feel: "느긋하게", name: "수면 (군중제어)", icon: "💤", color: "#c9a7ff", mult: 0.75, desc: "적 공격을 잠재움" }
   };
-  // 곡 카드: 장르 → 속성. 진짜 곡이 생기면 여기에 추가 (test = 지금은 Gravity Anchor 로 대신 연주)
+  var FEELS = ["fire", "ice", "burn", "sleep"];
+  // 메인 음악(LP 소장): 동료마다 자기 곡이 있다. locked = 아직 못 구한 곡
   var TRACKS = [
-    { id: "ga_rock", title: "Gravity Anchor", genre: "락", el: "fire" },
-    { id: "t_metal", title: "시험용 헤비메탈", genre: "헤비메탈", el: "ice", test: true },
-    { id: "t_ballad", title: "시험용 락발라드", genre: "락발라드", el: "burn", test: true },
-    { id: "t_lullaby", title: "시험용 자장가", genre: "자장가", el: "sleep", test: true }
+    { id: "ga", title: "Gravity Anchor", genre: "락" },
+    { id: "mimi_song", title: "미미의 자장가", genre: "자장가", locked: true },
+    { id: "wisp_song", title: "도깨비불 메탈", genre: "헤비메탈", locked: true },
+    { id: "water_song", title: "물귀신의 노래", genre: "락발라드", locked: true }
   ];
   // 동료(릴 그림). atk = 1단계 공격력, theme = 그 동료의 메인곡
   var UNITS = {
-    mimi: { name: "미미", atk: 3, theme: "t_lullaby", kind: "sprite", spr: "mimi", icon: "./assets/chars/mimi_portrait.webp?v=1", heal: 2 },
-    go: { name: "고달배", atk: 5, theme: "ga_rock", kind: "sprite", spr: "go_dalbae", icon: "./assets/chars/go_dalbae_portrait.webp?v=1" },
-    wisp: { name: "도깨비불", atk: 4, theme: "t_metal", kind: "ghost", color: "#5fb8ff" },
-    water: { name: "물귀신", atk: 4, theme: "t_ballad", kind: "ghost", color: "#5fe0b0" },
-    e_wander: { name: "떠돌이 원귀", atk: 5, theme: "t_metal", kind: "ghost", color: "#e6dcff" },
-    e_red: { name: "붉은 원귀", atk: 5, theme: "ga_rock", kind: "ghost", color: "#ff6a6a" },
-    e_shadow: { name: "그림자 원귀", atk: 5, theme: "t_lullaby", kind: "ghost", color: "#9a7ac8" }
+    mimi: { name: "미미", atk: 3, theme: "mimi_song", kind: "sprite", spr: "mimi", icon: "./assets/chars/mimi_portrait.webp?v=1", heal: 2 },
+    go: { name: "고달배", atk: 5, theme: "ga", kind: "sprite", spr: "go_dalbae", icon: "./assets/chars/go_dalbae_portrait.webp?v=1" },
+    wisp: { name: "도깨비불", atk: 4, theme: "wisp_song", kind: "ghost", color: "#5fb8ff" },
+    water: { name: "물귀신", atk: 4, theme: "water_song", kind: "ghost", color: "#5fe0b0" },
+    // 강시 크루 12명 (그림 = assets/chars/<id>_left/right/portrait.webp)
+    momo: { name: "모모", tag: "게이머", atk: 4, theme: "ga", kind: "sprite", spr: "momo", icon: "./assets/chars/momo_portrait.webp?v=1" },
+    nabi: { name: "나비", tag: "고양이 집사", atk: 3, theme: "mimi_song", kind: "sprite", spr: "nabi", icon: "./assets/chars/nabi_portrait.webp?v=1", heal: 1 },
+    chacha: { name: "차차", tag: "꼬마 다도인", atk: 3, theme: "water_song", kind: "sprite", spr: "chacha", icon: "./assets/chars/chacha_portrait.webp?v=1", heal: 1 },
+    hwarang: { name: "화랑", tag: "꼬마 검객", atk: 5, theme: "ga", kind: "sprite", spr: "hwarang", icon: "./assets/chars/hwarang_portrait.webp?v=1" },
+    dal: { name: "달", tag: "달토끼", atk: 3, theme: "mimi_song", kind: "sprite", spr: "dal", icon: "./assets/chars/dal_portrait.webp?v=1", heal: 1 },
+    gong: { name: "공", tag: "징 치는 아이", atk: 4, theme: "wisp_song", kind: "sprite", spr: "gong", icon: "./assets/chars/gong_portrait.webp?v=1" },
+    riri: { name: "리리", tag: "그래피티", atk: 4, theme: "wisp_song", kind: "sprite", spr: "riri", icon: "./assets/chars/riri_portrait.webp?v=1" },
+    bong: { name: "봉", tag: "비트박서", atk: 4, theme: "ga", kind: "sprite", spr: "bong", icon: "./assets/chars/bong_portrait.webp?v=1" },
+    sora: { name: "소라", tag: "스케이터", atk: 4, theme: "water_song", kind: "sprite", spr: "sora", icon: "./assets/chars/sora_portrait.webp?v=1" },
+    pangpang: { name: "팡팡", tag: "비보이", atk: 4, theme: "ga", kind: "sprite", spr: "pangpang", icon: "./assets/chars/pangpang_portrait.webp?v=1" },
+    dudu: { name: "두두", tag: "졸린 먹보", atk: 3, theme: "mimi_song", kind: "sprite", spr: "dudu", icon: "./assets/chars/dudu_portrait.webp?v=1", heal: 1 },
+    kiki: { name: "키키", tag: "DJ", atk: 4, theme: "ga", kind: "sprite", spr: "kiki", icon: "./assets/chars/kiki_portrait.webp?v=1" },
+    e_wander: { name: "떠돌이 원귀", atk: 5, theme: "ga", kind: "ghost", color: "#e6dcff" },
+    e_red: { name: "붉은 원귀", atk: 5, theme: "wisp_song", kind: "ghost", color: "#ff6a6a" },
+    e_shadow: { name: "그림자 원귀", atk: 5, theme: "mimi_song", kind: "ghost", color: "#9a7ac8" }
   };
   var GRADE = { PERFECT: 1.3, GREAT: 1.0, GOOD: 0.7, MISS: 0 };
-  var MAX_UNITS = 6, MAX_LVL = 5, HP = 300, K_DMG = 0.045;
+  var MAX_UNITS = 6, MAX_LVL = 5, HP = 300, K_DMG = 0.036;
+  var AI_ODDS_NORMAL = [["PERFECT", 0.3], ["GREAT", 0.4], ["GOOD", 0.18], ["MISS", 0.12]];
   var AI_ODDS = [["PERFECT", 0.3], ["GREAT", 0.4], ["GOOD", 0.18], ["MISS", 0.12]];
 
   // 같은 씨앗이면 같은 결과 (온라인에서 양쪽 계산을 맞추기 위함)
@@ -50,14 +67,26 @@
     };
   }
 
-  var B = (S.battle = { ELEMENTS: ELEMENTS, TRACKS: TRACKS, UNITS: UNITS, HP: HP });
+  var B = (S.battle = { ELEMENTS: ELEMENTS, FEELS: FEELS, TRACKS: TRACKS, UNITS: UNITS, HP: HP });
 
-  // 지금 페이즈 곡 · 속성 · 메인곡 동료 수
-  B.phaseTrack = function (s) { return B.track(s.picks[B.phase - 1]); };
-  B.phaseEl = function (s) { return ELEMENTS[B.phaseTrack(s).el]; };
+  // 지금 느낌(속성) · 메인 음악이 자기 곡인 동료
+  B.phaseEl = function (s) { return ELEMENTS[s.feel]; };
   B.fans = function (s) {
-    var id = B.phaseTrack(s).id;
-    return s.pool.filter(function (u) { return UNITS[u].theme === id; });
+    return s.pool.filter(function (u) { return UNITS[u].theme === s.main; });
+  };
+  // 느낌 바꾸기 (온라인이면 이 이벤트만 서로 보내면 된다)
+  B.setFeel = function (s, el) {
+    if (!ELEMENTS[el] || s.feel === el) return;
+    s.feel = el;
+    s.switches++;
+    B.events.push({ type: "feel", side: s, el: el });
+  };
+  // 페이즈별로 가장 오래 쓴 느낌 (상대가 어떤 페이즈에 뭘 썼는지 색으로 보여주기용)
+  B.mainFeel = function (s, ph) {
+    var u = s.usage[ph], best = null, bt = -1;
+    if (!u) return null;
+    for (var k in u) if (u[k] > bt) { bt = u[k]; best = k; }
+    return best;
   };
 
   B.track = function (id) {
@@ -65,21 +94,23 @@
     return TRACKS[0];
   };
 
-  function side(name, pool, picks, commander) {
+  function side(name, pool, main, feel, commander) {
     return {
-      name: name, commander: commander, hp: HP, pool: pool, picks: picks,
+      name: name, commander: commander, hp: HP, pool: pool, main: main, feel: feel, usage: {}, switches: 0,
       units: [], reels: [pool[0], pool[1], pool[2 % pool.length]],
       slowUntil: 0, burnUntil: 0, sleep: 0, spin: 0, act: 0, hurt: 0, stats: { dmg: 0, hits: 0, triples: 0, cc: 0 }
     };
   }
 
   B.setup = function (opt) {
-    B.me = side("나", opt.myPool, opt.myPicks, "김이단");
-    B.ai = side("상대", opt.aiPool, opt.aiPicks, "원귀 대장");
+    B.me = side("나", opt.myPool, opt.myMain, opt.myFeel || "fire", "김이단");
+    B.ai = side("상대", opt.aiPool, opt.aiMain, opt.aiFeel || "ice", opt.aiName || "원귀 대장");
+    if (opt.aiOdds) AI_ODDS = opt.aiOdds;
     B.me.foe = B.ai;
     B.ai.foe = B.me;
     B.front = 0.5; // 0 = 내 진영, 1 = 상대 진영
     B.rand = rng(opt.seed || 7);
+    if (!opt.aiOdds) AI_ODDS = AI_ODDS_NORMAL;
     B.events = []; // 화면 연출용 (그리기 쪽이 꺼내 씀)
     B.result = null;
     B.endT = 0;
@@ -142,7 +173,7 @@
     if (B.result) return;
     var foe = s.foe;
     var el = B.phaseEl(s);
-    var fans = B.fans(s).length; // 메인곡 시너지
+    var fans = Math.min(2, B.fans(s).length); // 메인곡 시너지 (최대 2명까지만 쌓임)
     var reels = rollReels(s, grade);
     s.spin = 0.35;
     if (!reels) {
@@ -183,13 +214,15 @@
     if (el === ELEMENTS.sleep && foe.sleep === 0 && B.rand() < 0.22 + 0.12 * fans) { foe.sleep = 1; s.stats.cc++; B.events.push({ type: "sleep", side: foe }); }
     // 미미: 3개 맞으면 대장 회복
     if (triple && UNITS[reels[0]].heal) s.hp = Math.min(HP, s.hp + UNITS[reels[0]].heal * 5);
-    B.events.push({ type: "attack", side: s, el: B.phaseTrack(s).el, triple: triple, dmg: dmg, fans: fans });
+    B.events.push({ type: "attack", side: s, el: s.feel, triple: triple, dmg: dmg, fans: fans });
   };
 
   // 매 프레임: 화상 · 최전선 흐름 · 끝까지 밀면 대장에게 큰 피해
   B.tick = function (t, dt) {
     B.t = t;
     [B.me, B.ai].forEach(function (s) {
+      var u = s.usage[B.phase] || (s.usage[B.phase] = {});
+      u[s.feel] = (u[s.feel] || 0) + dt;
       ["spin", "act", "hurt"].forEach(function (k) { s[k] = Math.max(0, s[k] - dt); });
       s.units.forEach(function (u) { u.pop = Math.max(0, (u.pop || 0) - dt); u.hurt = Math.max(0, (u.hurt || 0) - dt); });
       if (t < s.burnUntil && !B.result) {

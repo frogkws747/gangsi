@@ -26,7 +26,7 @@
   document.title = song.title + " — 이단 강시 사무소";
 
   if (fromVillage && $("song-meta")) {
-    $("song-meta").textContent += " · ⚔️ 라이벌 도사와 한 판!";
+    $("song-meta").textContent += " · ⚔️ 백도사와 한 판!";
   }
 
   S.onFinish = function (res) {
@@ -47,7 +47,7 @@
       var box = document.createElement("div");
       box.className = "reward-pop";
       box.innerHTML = '<img src="' + info.img + '" alt="">' +
-        "<p><b>🎁 첫 앨범 클리어! 보상: " + info.name + "</b><br>" + info.desc + "</p>";
+        "<p><b>" + (info.title || "🎁 보상!") + " 보상: " + info.name + "</b><br>" + info.desc + "</p>";
       body.appendChild(box);
     });
     lastWin = (res.acc || 0) >= 45; // C 등급 이상이면 라이벌전 승리

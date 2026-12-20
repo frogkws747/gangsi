@@ -11,18 +11,27 @@
   var E = B.ELEMENTS;
 
   var IMG = {};
+  // 미미 옷: S랭크 황금 옷을 얻었으면 배틀에서도 황금 옷
+  var MIMI = L.rewards && L.rewards.mimiSkin ? L.rewards.mimiSkin() : "mimi";
+  if (MIMI === "mimi_gold") U.mimi.icon = "./assets/chars/mimi_gold_portrait.webp?v=1";
   function img(key, src) { var i = new Image(); i.src = src; IMG[key] = i; }
-  ["left", "right"].forEach(function (d) {
-    img("mimi_" + d, "./assets/chars/mimi_" + d + ".webp?v=1");
-    img("go_dalbae_" + d, "./assets/chars/go_dalbae_" + d + ".webp?v=1");
-    img("kim_idan_" + d, "./assets/chars/kim_idan_" + d + ".webp?v=1");
+  // 그림 동료(미미·고달배·강시 크루)는 left/right 그림과 릴 얼굴(icon)을 불러 둔다
+  Object.keys(U).forEach(function (id) {
+    var u = U[id];
+    if (u.kind !== "sprite") return;
+    var file = id === "mimi" ? MIMI : u.spr;
+    ["left", "right"].forEach(function (d) { img(u.spr + "_" + d, "./assets/chars/" + file + "_" + d + ".webp?v=1"); });
+    img(id + "_icon", u.icon);
   });
+  ["left", "right"].forEach(function (d) { img("kim_idan_" + d, "./assets/chars/kim_idan_" + d + ".webp?v=1"); });
   img("kim_idan_cast", "./assets/chars/kim_idan_cast.webp?v=1");
-  img("mimi_icon", U.mimi.icon);
-  img("go_icon", U.go.icon);
+  // 마을 라이벌전: 상대 대장 = 백도사 (평소 left/right, 공격 순간 cast)
+  ["left", "right", "cast"].forEach(function (d) { img("baek_" + d, "./assets/chars/baek_" + d + ".webp?v=1"); });
+  var aiCmd = 0;
 
   var bolts = [], nums = [], banners = [], dust = [];
   var cmd = 0; // 이단 명령 연출 남은 시간
+  var narrow = false; // 좁은 화면이면 글씨를 줄임
 
   function ok(i) { return i && i.complete && i.naturalWidth; }
 
@@ -122,14 +131,29 @@
       for (var j = -1; j < 3; j++) ctx.fillRect(x, y + j * s * 0.5 + off * 0.5, s, s * 0.18);
     } else if (!id) {
       text(ctx, "✕", x + s / 2, y + s / 2, s * 0.5, "#c62b22", false);
-    } else if (id === "mimi" && ok(IMG.mimi_icon)) {
-      ctx.drawImage(IMG.mimi_icon, 0, 0, IMG.mimi_icon.naturalWidth, IMG.mimi_icon.naturalWidth, x, y, s, s);
-    } else if (id === "go" && ok(IMG.go_icon)) {
-      ctx.drawImage(IMG.go_icon, 0, 0, IMG.go_icon.naturalWidth, IMG.go_icon.naturalWidth, x, y, s, s);
+    } else if (ok(IMG[id + "_icon"])) {
+      var ic = IMG[id + "_icon"];
+      ctx.drawImage(ic, 0, 0, ic.naturalWidth, ic.naturalWidth, x, y, s, s);
     } else if (U[id]) {
       ghost(ctx, x + s / 2, y + s * 0.45, s * 0.6, t, U[id].color);
     }
     ctx.restore();
+  }
+
+  // 상대 대장이 백도사면 그림으로 (내 쪽을 바라봄). 그림이 아직이면 false → 원귀 대장 그림
+  function drawBaek(ctx, ax, gy, ih, right, t) {
+    if (B.ai.commander !== "백도사") return false;
+    var cast = aiCmd > 0;
+    var im = cast ? IMG.baek_cast : IMG["baek_" + (right ? "right" : "left")];
+    if (!ok(im)) return false;
+    var h = ih * 1.05, w = h * (im.naturalWidth / im.naturalHeight);
+    ctx.save();
+    ctx.globalAlpha = B.ai.hurt > 0 && Math.floor(t * 30) % 2 === 0 ? 0.4 : 1;
+    ctx.translate(ax, 0);
+    if (cast && !right) ctx.scale(-1, 1); // 부적 자세 그림은 손바닥이 오른쪽 → 내가 왼쪽에 있으면(상대가 오른쪽) 뒤집기
+    ctx.drawImage(im, -w / 2, gy - h + (cast ? Math.sin(t * 14) * 2 : 0), w, h);
+    ctx.restore();
+    return true;
   }
 
   function unitAt(ctx, u, x, gy, uh, faceLeft, t, act) {
@@ -176,7 +200,7 @@
         var el = E[ev.el] || E.fire;
         var units = (mine ? B.me : B.ai).units;
         buffArmy(mine ? B.me : B.ai, el.color);
-        if (mine) cmd = 0.45;
+        if (mine) cmd = 0.45; else aiCmd = 0.45;
         units.forEach(function (u, i) {
           bolts.push({ from: mine, i: i, life: -i * 0.04, dur: 0.32, color: el.color });
         });
@@ -194,6 +218,11 @@
         nums.push({ side: ev.side, text: "💤 쿨쿨", life: 0, color: "#c9a7ff", army: true });
       } else if (ev.type === "breach") {
         banners.push({ text: mine ? "⚔️ 돌파! 대장에게 큰 피해" : "⚠️ 뚫렸다!", life: 0, mine: mine, color: mine ? "#ffd457" : "#ff6a5a" });
+      } else if (ev.type === "feel") {
+        var fe = E[ev.el];
+        banners.push({ text: (mine ? "💿 " : "💿 상대: ") + fe.icon + " " + fe.feel + "!", life: 0, mine: mine, color: fe.color });
+        trimBanners();
+        (mine ? B.me : B.ai).feelFlash = 0.6;
       } else if (ev.type === "miss") {
         nums.push({ side: ev.side, text: "헛돎", life: 0, color: "#bbb", army: true });
       }
@@ -205,9 +234,9 @@
     var x0 = alignRight ? x - total : x;
     for (var i = 0; i < 3; i++) {
       var px = x0 + i * (pw + gap);
-      var known = mine || i < B.phase;
-      var el = known ? E[B.track(s.picks[i]).el] : null;
+      // 지난 페이즈 = 가장 오래 쓴 느낌 색, 지금 페이즈 = 지금 느낌, 앞으로 = "?"
       var cur = i === B.phase - 1;
+      var el = cur ? E[s.feel] : i < B.phase - 1 ? E[B.mainFeel(s, i + 1)] : null;
       ctx.fillStyle = el ? hexA(el.color, cur ? 0.95 : 0.5) : "rgba(255,255,255,0.12)";
       ctx.fillRect(px, y, pw, 15);
       if (cur) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(px - 1, y - 1, pw + 2, 17); }
@@ -221,7 +250,7 @@
     ctx.textBaseline = "middle";
     ctx.textAlign = alignRight ? "right" : "left";
     ctx.fillStyle = curEl.color;
-    var label = curEl.name + (fans ? " 🎵×" + fans : "");
+    var label = narrow ? curEl.feel + (fans ? " 🎵" : "") : curEl.feel + " · " + curEl.name + (fans ? " 🎵×" + fans : "");
     ctx.fillText(label, alignRight ? x0 - 6 : x0 + total + 6, y + 8);
   }
 
@@ -229,6 +258,7 @@
   function trimBanners() { while (banners.length > 3) banners.shift(); } // 한꺼번에 3줄까지만
 
   B.draw = function (ctx, t, r, bounce) {
+    narrow = r.w < 560;
     var right = S.layout.hand() === "right"; // 내 진영 = 손 쪽
     var dir = right ? -1 : 1; // 내 부대가 전진하는 방향(화면 x)
     function sx(f) { return right ? r.x + r.w * (0.93 - 0.86 * f) : r.x + r.w * (0.07 + 0.86 * f); }
@@ -291,7 +321,7 @@
     }
     if (casting) {
       // 손끝 부적에서 주문 기운이 부대 쪽으로 흘러감
-      var mc = E[B.phaseTrack(B.me).el].color;
+      var mc = E[B.me.feel].color;
       ctx.fillStyle = hexA(mc, 0.5 + 0.3 * Math.sin(t * 20));
       ctx.shadowColor = mc;
       ctx.shadowBlur = 18;
@@ -305,7 +335,21 @@
           g: 160, life: 0, max: 0.9, color: mc, size: 2 + Math.random() * 2 });
       }
     }
-    ghost(ctx, ax, gy - ih * 0.62 + Math.sin(t * 1.6) * 5, ih * 0.75, t, "#d9c8ff", { white: B.ai.hurt > 0.2, flip: right ? false : true });
+    aiCmd = Math.max(0, aiCmd - 1 / 60);
+    if (!drawBaek(ctx, ax, gy, ih, right, t))
+      ghost(ctx, ax, gy - ih * 0.62 + Math.sin(t * 1.6) * 5, ih * 0.75, t, "#d9c8ff", { white: B.ai.hurt > 0.2, flip: right ? false : true });
+    // 느낌을 바꾼 순간: 대장 주위로 그 색의 파동
+    [[B.me, mx], [B.ai, ax]].forEach(function (pr) {
+      var sd = pr[0];
+      if (!(sd.feelFlash > 0)) return;
+      sd.feelFlash = Math.max(0, sd.feelFlash - 1 / 60);
+      var k = 1 - sd.feelFlash / 0.6;
+      ctx.strokeStyle = hexA(E[sd.feel].color, 1 - k);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(pr[1], gy - ih * 0.5, ih * (0.3 + k * 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+    });
     text(ctx, "👑", ax, gy - ih * 1.15, 16, "#ffd457", false);
 
     // 부대: 최전선 뒤로 줄 서기 (두 줄 지그재그)
@@ -394,7 +438,7 @@
     var myEl = B.phaseEl(B.me), aiEl = B.phaseEl(B.ai);
     var myFans = B.fans(B.me).length, aiFans = B.fans(B.ai).length;
     bar(ctx, myX, top, bw, 11, B.me.hp / B.HP, B.me.hp < 90 ? "#ff6a5a" : "#6fdc8c", "🧧 김이단 " + B.me.hp, right);
-    bar(ctx, aiX, top, bw, 11, B.ai.hp / B.HP, "#e04a6a", "👑 원귀 대장 " + B.ai.hp, !right);
+    bar(ctx, aiX, top, bw, 11, B.ai.hp / B.HP, "#e04a6a", "👑 " + B.ai.commander + " " + B.ai.hp, !right);
     // 페이즈 기록: ①②③ 칸에 그 페이즈에 쓴 곡 속성 색. 상대의 다음 페이즈는 시작 전까지 "?"
     phasePills(ctx, B.me, right ? myX + bw : myX, top + 15, right, true, myEl, myFans);
     phasePills(ctx, B.ai, right ? aiX : aiX + bw, top + 15, !right, false, aiEl, aiFans);

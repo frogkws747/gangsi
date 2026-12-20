@@ -1,8 +1,9 @@
 /**
- * 부적 대전 — 화면 연결 (battle v2)
+ * 부적 대전 — 화면 연결 (battle v3)
  * - stage_main.js 의 리듬게임을 그대로 쓰고, S.arena 로 강시 춤 화면 대신 줄다리기 전장을 끼운다
- * - 시작 화면: 내 파티(메인곡 표시) + 1·2·3페이즈 곡 고르기 (기억됨)
- * - 상대(AI)는 같은 채보 박자에 확률로 판정을 내며 공격
+ * - 시작 화면: 메인 음악(LP 소장) · 내 파티(자기 곡 표시) · 시작 느낌
+ * - 배틀 중: LP판 줄로 느낌을 계속 바꿈 (battle_feel.js). 상대(AI)도 상황 따라 느낌을 바꿈
+ * - 마을 라이벌전(?from=village): 백도사와 첫 대결 → 결과를 들고 마을로
  * stage_main.js 보다 먼저 불러온다
  */
 (function () {
@@ -17,86 +18,139 @@
   S.neon.update = function () {};
   S.neon.draw = function () {};
 
+  var params = new URLSearchParams(window.location.search);
+  var fromVillage = params.get("from") === "village";
+  // 고를 수 있는 동료 전체 (미미·고달배·원귀 둘 + 강시 크루 12명). 파티는 4명
+  var ROSTER = ["mimi", "go", "wisp", "water", "momo", "nabi", "chacha", "hwarang", "dal", "gong",
+    "riri", "bong", "sora", "pangpang", "dudu", "kiki"];
+  var PARTY_SIZE = 4;
   var MY_POOL = ["mimi", "go", "wisp", "water"];
   var AI_POOL = ["e_wander", "e_red", "e_shadow"];
-  var AI_PICKS = ["t_metal", "t_ballad", "ga_rock"];
-  var KEY = "gangsi_battle_picks_v1";
-  var picks = ["ga_rock", "t_lullaby", "ga_rock"];
+  var AI_PLAN = { 1: "ice", 2: "burn", 3: "fire" }; // 상대가 페이즈 시작에 고르는 느낌
+  var KEY = "gangsi_battle_setup_v2";
+  var setup = { main: "ga", feel: "fire" };
   try {
     var saved = JSON.parse(window.localStorage.getItem(KEY) || "null");
-    if (saved && saved.length === 3) picks = saved;
+    if (saved && saved.main) setup = saved;
   } catch (e) {}
+  if (setup.party && setup.party.length === PARTY_SIZE &&
+      setup.party.every(function (u) { return ROSTER.indexOf(u) >= 0; })) MY_POOL = setup.party.slice();
+  setup.party = MY_POOL;
 
-  // ---------- 시작 화면: 파티 · 페이즈 곡 고르기 ----------
-  function fanNames(trackId) {
-    return MY_POOL.filter(function (u) { return B.UNITS[u].theme === trackId; }).map(function (u) { return B.UNITS[u].name; });
+  if (fromVillage) {
+    $("battle-title").textContent = "⚔️ 백도사와 첫 대결!";
+    $("battle-sub").textContent = "모산리 길목을 막은 라이벌 백도사 · 이기면 마을 길이 열려요";
   }
 
-  function renderPicker() {
-    $("party-list").innerHTML = MY_POOL.map(function (u) {
-      var tr = B.track(B.UNITS[u].theme);
-      return "<span class=\"party-chip\">" + B.UNITS[u].name + " <small>🎵" + tr.genre + "</small></span>";
+  // ---------- 시작 화면 ----------
+  function save() { try { window.localStorage.setItem(KEY, JSON.stringify(setup)); } catch (err) {} }
+
+  function render() {
+    var main = B.track(setup.main);
+    // 고른 4명을 앞에, 나머지는 뒤에
+    var order = MY_POOL.concat(ROSTER.filter(function (u) { return MY_POOL.indexOf(u) < 0; }));
+    $("party-list").innerHTML = order.map(function (u) {
+      var info = B.UNITS[u], tr = B.track(info.theme);
+      var pick = MY_POOL.indexOf(u), fan = pick >= 0 && tr.id === setup.main;
+      var face = info.icon ? '<span class="face" style="background-image:url(' + info.icon + ')"></span>'
+        : '<span class="face ghost" style="--c:' + info.color + '"></span>';
+      return '<button class="party-card' + (pick >= 0 ? " on" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
+        (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + face + "<b>" + info.name + "</b><small>🎵" + tr.title + (fan ? " ✨" : "") +
+        "</small></button>";
     }).join("");
-    var html = "";
-    [0, 1, 2].forEach(function (ph) {
-      html += '<div class="pick-row"><b>' + (ph + 1) + "페이즈</b>";
-      B.TRACKS.forEach(function (tr) {
-        var el = B.ELEMENTS[tr.el];
-        var fans = fanNames(tr.id);
-        html += '<button class="pick-chip' + (picks[ph] === tr.id ? " on" : "") + '" data-ph="' + ph + '" data-id="' + tr.id + '">' +
-          el.icon + " " + tr.genre + (fans.length ? ' <span class="fan">🎵' + fans.join("·") + "</span>" : "") + "</button>";
-      });
-      var cur = B.track(picks[ph]);
-      var ce = B.ELEMENTS[cur.el];
-      var cf = fanNames(cur.id);
-      html += '<span class="pick-info">' + ce.name + " · " + ce.desc +
-        (cf.length ? (cur.el === "ice" || cur.el === "sleep" ? " · 🎵군중제어↑" : " · 🎵공격력 +" + cf.length * 20 + "%") : "") +
-        (cur.test ? " <i>(시험: Gravity Anchor로 연주)</i>" : "") + "</span></div>";
-    });
-    $("phase-pick").innerHTML = html;
+    $("party-count").textContent = "(" + PARTY_SIZE + "명 · 눌러서 바꾸기)";
+    $("main-pick").innerHTML = B.TRACKS.map(function (tr) {
+      return '<button class="main-lp' + (tr.id === setup.main ? " on" : "") + (tr.locked ? " locked" : "") + '" data-id="' + tr.id + '"' +
+        (tr.locked ? " disabled" : "") + '><span class="disc"></span><b>' + (tr.locked ? "🔒 " : "") + tr.title + "</b><small>" +
+        (tr.locked ? "동료의 곡을 구하면 열려요" : tr.genre) + "</small></button>";
+    }).join("");
+    $("feel-pick").innerHTML = B.FEELS.map(function (id, i) {
+      var e = B.ELEMENTS[id];
+      return '<button class="feel-chip' + (setup.feel === id ? " on" : "") + '" data-el="' + id + '" style="--c:' + e.color + '">' +
+        e.icon + " " + e.feel + "<small>" + e.name + " · " + e.desc + "</small></button>";
+    }).join("");
+    var fans = MY_POOL.filter(function (u) { return B.UNITS[u].theme === main.id; }).map(function (u) { return B.UNITS[u].name; });
+    $("synergy-note").textContent = fans.length
+      ? "✨ " + fans.join("·") + "의 곡! 강렬·애절 = 공격력 +" + fans.length * 20 + "%, 차갑게·느긋 = 군중제어 ↑"
+      : "메인 음악이 파티 동료의 곡이면 시너지가 생겨요";
   }
-  $("phase-pick").addEventListener("click", function (e) {
-    var b = e.target.closest(".pick-chip");
-    if (!b) return;
-    picks[+b.dataset.ph] = b.dataset.id;
-    try { window.localStorage.setItem(KEY, JSON.stringify(picks)); } catch (err) {}
-    renderPicker();
+  $("main-pick").addEventListener("click", function (e) {
+    var b = e.target.closest(".main-lp");
+    if (!b || b.disabled) return;
+    setup.main = b.dataset.id;
+    save();
+    render();
   });
-  renderPicker();
+  // 파티 고르기: 안 고른 동료를 누르면 맨 앞(1번)에 들어가고 맨 뒤 동료가 빠짐. 고른 동료를 누르면 1번으로
+  $("party-list").addEventListener("click", function (e) {
+    var b = e.target.closest(".party-card");
+    if (!b) return;
+    var id = b.dataset.id, at = MY_POOL.indexOf(id);
+    if (at >= 0) MY_POOL.splice(at, 1);
+    else MY_POOL.pop();
+    MY_POOL.unshift(id);
+    setup.party = MY_POOL;
+    save();
+    render();
+    $("party-list").scrollLeft = 0;
+  });
+  $("feel-pick").addEventListener("click", function (e) {
+    var b = e.target.closest(".feel-chip");
+    if (!b) return;
+    setup.feel = b.dataset.el;
+    save();
+    render();
+  });
+  render();
 
   // ---------- 리듬게임 ↔ 전투 연결 ----------
-  var aiTimes = [], aiIdx = 0, lastPhase = 0, seed = 1;
+  var aiTimes = [], aiIdx = 0, lastPhase = 0, chartRef = null, aiThink = 0;
 
-  function phaseOf(sec, chart) {
+  function phaseOf(sec) {
     if (!sec) return lastPhase || 1;
     if (sec.type === "play") return sec.phase;
-    var nx = chart.sections[sec.index + 1];
+    var nx = chartRef.sections[sec.index + 1];
     return nx && nx.phase ? nx.phase : 3;
   }
 
-  var chartRef = null;
+  // 상대의 판단: 페이즈 시작엔 계획대로, 중간엔 내 느낌을 보고 맞받아침
+  var COUNTER = { fire: "ice", ice: "burn", burn: "sleep", sleep: "fire" };
+  function aiDecide(t) {
+    if (t < aiThink) return;
+    aiThink = t + 12;
+    if (B.rand() < 0.45) B.setFeel(B.ai, COUNTER[B.me.feel]);
+  }
+
   S.arena = {
     reset: function (chart) {
       chartRef = chart;
-      seed = (Date.now() & 0xffff) + 1;
-      B.setup({ myPool: MY_POOL, myPicks: picks.slice(), aiPool: AI_POOL, aiPicks: AI_PICKS, seed: seed });
+      B.setup({
+        myPool: MY_POOL, myMain: setup.main, myFeel: setup.feel,
+        aiPool: AI_POOL, aiMain: "ga", aiFeel: AI_PLAN[1],
+        aiName: fromVillage ? "백도사" : "원귀 대장",
+        aiOdds: fromVillage ? [["PERFECT", 0.18], ["GREAT", 0.34], ["GOOD", 0.26], ["MISS", 0.22]] : null,
+        seed: (Date.now() & 0xffff) + 1
+      });
       // 상대도 같은 채보 박자에 공격 (조금씩 어긋나게)
       aiTimes = chart.notes.map(function (n, i) { return n.t1 + 0.12 + ((i * 37) % 10) / 50; });
       aiIdx = 0;
       lastPhase = 0;
+      aiThink = 20;
+      S.feel.reset(setup.feel);
     },
     hit: function (g) { B.attack(B.me, g); },
     miss: function () { B.attack(B.me, "MISS"); },
     update: function (t, dt, sec) {
-      var ph = phaseOf(sec, chartRef);
+      var ph = phaseOf(sec);
       if (ph !== lastPhase) {
         lastPhase = ph;
         B.phase = ph;
-        var tr = B.phaseTrack(B.me);
-        var el = B.ELEMENTS[tr.el];
-        var fans = B.fans(B.me).length;
-        if (B.banner) B.banner(ph + "페이즈 · " + el.icon + " " + tr.genre + (fans ? " 🎵메인곡!" : ""), el.color);
+        if (ph > 1) B.setFeel(B.ai, AI_PLAN[ph]);
+        if (B.banner) B.banner(ph + "페이즈!", "#ffd457");
+        aiThink = t + 8;
       }
+      S.feel.update(t);
+      aiDecide(t);
       while (aiIdx < aiTimes.length && t >= aiTimes[aiIdx]) {
         B.attack(B.ai, B.aiGrade());
         aiIdx++;
@@ -104,32 +158,46 @@
       B.tick(t, dt);
     },
     over: function () { return !!B.result && B.endT > 1.4; },
-    draw: function (ctx, t, r, bounce) { B.draw(ctx, t, r, bounce); }
+    draw: function (ctx, t, r, bounce) {
+      B.draw(ctx, t, r, bounce);
+      S.feel.place(r);
+    }
   };
 
+  var lastWin = false;
   S.onFinish = function () {
     var c = S.debug.getCounts();
     var played = c.PERFECT + c.GREAT + c.GOOD + c.MISS;
     var acc = played ? Math.round(((c.PERFECT + c.GREAT * 0.85 + c.GOOD * 0.65) / played) * 1000) / 10 : 0;
     var res = B.judgeEnd();
     var win = res === "win";
-    $("result-title").textContent = win ? "⚔️ 승리!" : res === "draw" ? "🤝 무승부" : "패배…";
-    var how = B.byHp ? "3페이즈 종료 · 남은 체력 판정" : win ? "원귀 대장 격파!" : "이단이 쓰러짐";
+    lastWin = win;
+    $("result-title").textContent = win ? (fromVillage ? "⚔️ 라이벌 격파!" : "⚔️ 승리!") : res === "draw" ? "🤝 무승부" : "패배…";
+    var how = B.byHp ? "3페이즈 종료 · 남은 체력 판정" : win ? B.ai.commander + " 격파!" : "이단이 쓰러짐";
+    var used = [1, 2, 3].map(function (ph) {
+      var m = B.mainFeel(B.me, ph);
+      return m ? B.ELEMENTS[m].icon : "·";
+    }).join(" ");
     var rows = [
       ["결과", how],
       ["남은 체력", "나 " + B.me.hp + " : " + B.ai.hp + " 상대"],
       ["준 피해", B.me.stats.dmg],
       ["🎰 릴 3개 맞춤", B.me.stats.triples + "번"],
       ["군중제어 성공", B.me.stats.cc + "번"],
-      ["정확도", acc + "% (" + played + "획)"],
-      ["페이즈 곡", picks.map(function (id) { return B.ELEMENTS[B.track(id).el].icon + B.track(id).genre; }).join(" → ")]
+      ["💿 느낌 바꾼 횟수", B.me.switches + "번 (페이즈별 " + used + ")"],
+      ["정확도", acc + "% (" + played + "획)"]
     ];
     var html = '<div class="res-big">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + "</div>";
     rows.forEach(function (r) {
       html += '<div class="res-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
     });
     $("result-body").innerHTML = html;
+    if (fromVillage) $("btn-village-back").classList.remove("hidden");
   };
 
-  S.battleDebug = { picks: function () { return picks; } };
+  // 마을로: 승패를 남기고 메뉴(마을)로 → menu_bridge.js 가 받아서 라이벌 결과 반영
+  $("btn-village-back").addEventListener("click", function () {
+    try { window.localStorage.setItem("gangsi_rival_return", lastWin ? "win" : "lose"); } catch (err) {}
+    window.location.href = "./index.html?village=1";
+  });
 })();

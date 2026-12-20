@@ -8,3 +8,11 @@
 .pet-card span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .pet-card small { opacity: 0.75; font-size: 11px; }
 .pet-card.locked img { filter: brightness(0) opacity(0.45); }
+.pet-card.gold { background: linear-gradient(90deg, rgba(255, 212, 87, 0.22), rgba(255, 160, 40, 0.1)); border-color: rgba(255, 212, 87, 0.7); box-shadow: 0 0 12px rgba(255, 200, 80, 0.35); }
+.pet-skin {
+  margin-left: auto; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 212, 87, 0.6);
+  background: rgba(18, 13, 22, 0.6); color: #ffd457; font-size: 12px; font-weight: 800;
+}
+
+/* 라이벌 백도사 얼굴 (마을 대화창) */
+.v-dialog-face { float: right; width: 76px; height: 76px; object-fit: cover; object-position: top; border-radius: 50%; margin: -30px -6px 4px 8px; border: 2px solid rgba(143, 232, 255, 0.7); background: #1b2433; }

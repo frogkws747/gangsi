@@ -96,7 +96,7 @@
       facing: rv.facing || "left", cleared: false, alert: false, armed: true };
     npcs = (map.npcs || []).map(function (n) {
       return { id: n.id, name: n.name, role: n.role, col: n.col, row: n.row,
-        px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false, sprite: n.sprite };
+        px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false, sprite: n.sprite, line: n.line, h: n.h };
     });
     trail = [{ col: player.col, row: player.row }];
     secretFound = false;
@@ -205,7 +205,7 @@
       if (Math.abs(n.col - player.col) <= 1 && Math.abs(n.row - player.row) <= 1) { near = n; break; }
     }
     for (var k = 0; k < npcs.length; k++) {
-      if (npcs[k] === near && !npcs[k].near) { npcs[k].near = true; showToast(LINES[npcs[k].id] || npcs[k].name); }
+      if (npcs[k] === near && !npcs[k].near) { npcs[k].near = true; showToast(npcs[k].line || LINES[npcs[k].id] || npcs[k].name); }
       if (npcs[k] !== near) npcs[k].near = false;
     }
   }
@@ -244,12 +244,12 @@
     rival.alert = false;
     if (result === "win") {
       rival.cleared = true;
-      showToast("라이벌 도사를 이겼다! 이제 마을 길이 열렸다.");
+      showToast("백도사를 이겼다! 이제 마을 길이 열렸다.");
     } else {
       rival.cleared = false;
       rival.armed = false;
       retreatOneStep();
-      showToast("라이벌에게 졌다… 한 걸음 물러났다. 다시 다가가면 또 붙을 수 있다.");
+      showToast("백도사에게 졌다… 한 걸음 물러났다. 다시 다가가면 또 붙을 수 있다.");
     }
   }
 
@@ -351,7 +351,7 @@
     ctx.restore();
   }
   function drawRival(ctx, sx, sy, facing) {
-    ctx.save();
+    var E = window.Moshan.engine; if (E.drawSpriteNpc && E.drawSpriteNpc(ctx, sx, sy, { sprite: "baek", facing: facing, col: 3, h: 104, pose: rival.alert ? "cast" : null })) return; ctx.save();
     ctx.translate(Math.round(sx), Math.round(sy));
     if (facing === "left") ctx.scale(-1, 1);
     bx(ctx, -14, -7, 12, 7, "#221a18");
@@ -581,7 +581,7 @@
       closeDialog();
       rival.alert = false;
       retreatOneStep();
-      showToast("라이벌 도사를 피해 한 걸음 물러났다. 다시 다가가면 또 붙을 수 있다.");
+      showToast("백도사를 피해 한 걸음 물러났다. 다시 다가가면 또 붙을 수 있다.");
     });
     bindCanvas();
     bindKeys();
@@ -631,9 +631,9 @@
     var portal = portalAt(col, row);
     if (portal) { showToast(LINES[portal.id] || portal.name); return; }
     var npc = npcAt(col, row);
-    if (npc) { npc.near = true; showToast(LINES[npc.id] || npc.name); return; }
+    if (npc) { npc.near = true; showToast(npc.line || LINES[npc.id] || npc.name); return; }
     if (rival && !rival.cleared && rival.col === col && rival.row === row) {
-      showToast("라이벌 도사 · \"…겨우 그 정도 실력으로 온 거야?\"");
+      showToast("라이벌 백도사 · \"정통 도사의 부적을 보여 주지. …겨우 그 정도 실력으로 온 거야?\"");
       return;
     }
     var path = findPath(player.col, player.row, col, row);

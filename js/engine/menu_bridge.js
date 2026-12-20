@@ -89,10 +89,16 @@
     }
     var info = L.REWARD_INFO.mimi;
     var got = L.rewards.has("mimi");
-    card.className = "pet-card" + (got ? " got" : " locked");
-    card.innerHTML = '<img src="' + esc(info.img) + '" alt="">' +
+    var gold = L.rewards.has("mimi_gold");
+    var wearing = L.rewards.mimiSkin ? L.rewards.mimiSkin() : "mimi";
+    var img = wearing === "mimi_gold" ? L.REWARD_INFO.mimi_gold.img : info.img;
+    card.className = "pet-card" + (got ? " got" : " locked") + (wearing === "mimi_gold" ? " gold" : "");
+    card.innerHTML = '<img src="' + esc(img) + '" alt="">' +
       "<span><b>" + (got ? "🐾 " + esc(info.name) + " 함께하는 중" : "🔒 첫 앨범 보상 · ???") + "</b>" +
-      "<small>" + (got ? "마을에서 졸졸 따라다녀요" : "첫 앨범 곡을 모두 C 이상으로 깨면 아기 강시가 따라와요") + "</small></span>";
+      "<small>" + (got ? (gold ? "👘 황금 옷 획득!" : "마을에서 졸졸 따라다녀요 · S랭크면 황금 옷!") : "첫 앨범 곡을 모두 C 이상으로 깨면 아기 강시가 따라와요") + "</small></span>" +
+      (gold ? '<button class="pet-skin" type="button">' + (wearing === "mimi_gold" ? "기본 옷" : "황금 옷") + "</button>" : "");
+    var sb = card.querySelector(".pet-skin");
+    if (sb) sb.addEventListener("click", function () { L.rewards.toggleMimiSkin(); renderPet(); });
   }
 
   renderPlay();
@@ -120,9 +126,8 @@
     if (result && map && map.finishRival) map.finishRival(result === "win" ? "win" : "lose");
   }
 
-  // 마을 라이벌전 → 플레이 화면 (app.js 의 startRivalBattle 이 부른다)
+  // 마을 라이벌전 → 부적 대전(battle.html) 첫 배틀 (app.js 의 startRivalBattle 이 부른다)
   window.Moshan.engine.startRivalPlay = function () {
-    var order = S.SONG_ORDER || Object.keys(S.SONGS);
-    go(order[0], "&from=village");
+    window.location.href = "./battle.html?from=village";
   };
 })();

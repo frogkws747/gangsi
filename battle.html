@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#120d16" />
   <title>이단 강시 사무소 — 배틀 시험판</title>
   <link rel="stylesheet" href="./css/stage.css?v=6" />
-  <link rel="stylesheet" href="./css/battle.css?v=3" />
+  <link rel="stylesheet" href="./css/battle.css?v=6" />
 </head>
 <body>
   <canvas id="stage-canvas"></canvas>
@@ -27,11 +27,13 @@
 
   <section id="start-screen" class="screen">
     <p class="eyebrow">이단 강시 사무소 · 시험판</p>
-    <h1 class="song-title">⚔️ 부적 대전</h1>
-    <p class="song">이단(대장) 앞의 내 부대 vs 원귀 대장 · 3페이즈 · 끝나면 남은 체력으로 판정</p>
-    <div class="party-box"><b>내 파티</b> <span id="party-list"></span></div>
-    <div id="phase-pick" class="phase-pick"></div>
-    <p class="how small-how">획 하나 = 공격 1번. 판정이 좋을수록 슬롯 릴이 맞아 동료가 합류·강화돼요. 🎵 = 파티 동료의 메인곡 (공격 속성은 공격력↑, 군중제어는 확률↑)</p>
+    <h1 id="battle-title" class="song-title">⚔️ 부적 대전</h1>
+    <p id="battle-sub" class="song">이단(대장) 앞의 내 부대 vs 원귀 부대 · 3페이즈 · 끝나면 남은 체력으로 판정</p>
+    <div class="setup-row"><b>💿 메인 음악</b><div id="main-pick" class="main-pick"></div></div>
+    <div class="setup-row"><b>👥 내 파티 <small id="party-count"></small></b><div id="party-list" class="party-pick"></div></div>
+    <p id="synergy-note" class="synergy-note"></p>
+    <div class="setup-row"><b>🎚 시작 느낌</b><div id="feel-pick" class="feel-pick"></div></div>
+    <p class="how small-how">배틀 중에 전장 아래 <b>LP판을 옆으로 밀면</b> 같은 음악의 느낌이 바뀌어요 (다음 박에 적용, PC: 1~4 키). 느낌 = 공격 속성!</p>
     <button id="btn-hand" class="hand-btn">✋ 오른손: 부적판 오른쪽  ↔ 바꾸기</button>
     <p class="rotate-tip">📱 폰을 <b>가로로</b> 돌리면 한쪽은 춤추는 강시, 한쪽은 부적판!</p>
     <button id="btn-start" class="big-btn">▶ 시작</button>
@@ -45,12 +47,15 @@
   <section id="result-screen" class="screen hidden">
     <h1 id="result-title">완주!</h1>
     <div id="result-body"></div>
-        <button id="btn-retry" class="big-btn">↺ 다시 하기</button>
+        <button id="btn-village-back" class="big-btn village-btn hidden">🏘️ 마을로 돌아가기</button>
+    <button id="btn-retry" class="big-btn">↺ 다시 하기</button>
     <div class="links">
       <a href="./play.html">🎵 리듬게임</a>
       <a href="./index.html?menu=1">← 메뉴</a>
     </div>
   </section>
+
+  <div id="lp-strip" class="lp-strip hidden"></div>
 
   <!-- 일반 스크립트 순서 로드 (ES 모듈 아님) -->
   <script src="./js/lab/lab_core.js?v=5"></script>
@@ -61,14 +66,15 @@
   <script src="./js/lab/lab_fx2.js?v=6"></script>
   <script src="./js/lab/lab_fire.js?v=8"></script>
   <script src="./js/stage/stage_chart.js?v=4"></script>
-  <script src="./js/stage/stage_records.js?v=2"></script>
+  <script src="./js/stage/stage_records.js?v=3"></script>
   <script src="./js/stage/stage_clips.js?v=2"></script>
   <script src="./js/stage/stage_stems.js?v=1"></script>
   <script src="./js/stage/stage_neon.js?v=3"></script>
   <script src="./js/stage/stage_layout.js?v=2"></script>
-  <script src="./js/battle/battle_rules.js?v=2"></script>
-  <script src="./js/battle/battle_field.js?v=5"></script>
-  <script src="./js/battle/battle_main.js?v=3"></script>
-  <script src="./js/stage/stage_main.js?v=12"></script>
+  <script src="./js/battle/battle_rules.js?v=5"></script>
+  <script src="./js/battle/battle_field.js?v=9"></script>
+  <script src="./js/battle/battle_feel.js?v=3"></script>
+  <script src="./js/battle/battle_main.js?v=5"></script>
+  <script src="./js/stage/stage_main.js?v=13"></script>
 </body>
 </html>

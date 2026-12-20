@@ -5,6 +5,7 @@
  *   front 앞 · back 뒤 · left 왼쪽 · right 오른쪽 · cast 부적 던지기 · portrait 얼굴 · full 전신
  * 알바생 고달배도 같은 방식으로 불러 마을 NPC 로 그린다 (M.engine.goSprites, M.engine.drawSpriteNpc).
  *   고달배: front back left right snap(폰 찍기) panic(당황해서 뛰기) portrait full
+ *   백도사(라이벌) · 모산리 주민 9명(박영감 민우 지수 한사장 강반장 순자할매 철수삼촌 하린 태호)
  *   미미(첫 앨범 보상 펫, mimi_pet.js 가 움직임): front back left right dance sleepy portrait full
  */
 (function () {
@@ -53,16 +54,25 @@
   // 그림으로 그리는 마을 NPC (npc.sprite === "go" 면 고달배).
   // 가까이 오면 폰을 들고 찰칵(snap), 평소엔 바라보는 방향 그림으로 숨쉬듯 살짝 들썩인다.
   M.engine.mimiSprites = makeSet("mimi_", ["front", "back", "left", "right", "dance", "sleepy", "portrait", "full"]);
-  var SETS = { go: "goSprites", mimi: "mimiSprites" };
+  M.engine.mimiGoldSprites = makeSet("mimi_gold_", ["front", "back", "left", "right", "dance", "sleepy", "portrait", "full"]); // S랭크 황금 옷
+  var SETS = { go: "goSprites", mimi: "mimiSprites", mimi_gold: "mimiGoldSprites", baek: "baekSprites" };
+  // 라이벌 백도사: front back left right slash(목검) cast(부적) portrait full
+  M.engine.baekSprites = makeSet("baek_", ["front", "back", "left", "right", "slash", "cast", "portrait", "full"]);
+  // 모산리 주민 9명: front back left right action(가까이 가면 하는 동작) portrait full
+  ["park", "minwoo", "jisoo", "han", "kang", "soonja", "chulsoo", "harin", "taeho"].forEach(function (id) {
+    var key = "res_" + id;
+    M.engine[key] = makeSet(id + "_", ["front", "back", "left", "right", "action", "portrait"]);
+    SETS[id] = key;
+  });
   M.engine.drawSpriteNpc = function (ctx, sx, sy, npc) {
     var set = M.engine[SETS[npc.sprite]];
     if (!set) return false;
     var t = performance.now() / 1000;
-    var name = npc.pose && set.has(npc.pose) ? npc.pose : npc.near && set.has("snap") ? "snap" : set.byFacing(npc.facing);
+    var name = npc.pose && set.has(npc.pose) ? npc.pose : npc.near && set.has("snap") ? "snap" : npc.near && set.has("action") ? "action" : set.byFacing(npc.facing);
     var bob = npc.lift != null ? npc.lift : npc.near ? Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.1 + npc.col) * 0.8;
     var ok = set.draw(ctx, name, sx, sy + 4 - bob, npc.h || (npc.near ? 100 : 98),
       { squash: npc.squash || 1 + Math.sin(t * 2.1) * 0.006, tilt: npc.tilt || 0 });
-    if (ok && npc.near) { // 찰칵 플래시
+    if (ok && npc.near && npc.sprite === "go") { // 찰칵 플래시
       var f = (t * 1.3) % 1;
       if (f < 0.12) {
         ctx.save();

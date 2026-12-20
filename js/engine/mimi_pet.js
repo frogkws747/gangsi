@@ -21,6 +21,12 @@
     return L.rewards.has("mimi");
   }
 
+  // 지금 입은 옷 그림 이름 (S랭크 황금 옷이면 "mimi_gold")
+  function skin() {
+    var L = window.GangsiLab;
+    return L && L.rewards && L.rewards.mimiSkin ? L.rewards.mimiSkin() : "mimi";
+  }
+
   function facingOf(dx, dy, old) {
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return old;
     if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
@@ -30,11 +36,15 @@
   M.engine.mapPet = {
     addItems: function (items, player, follower, dt) {
       checkWait -= dt;
-      if (checkWait <= 0) { unlocked = isUnlocked(); checkWait = 2; }
+      if (checkWait <= 0) {
+        unlocked = isUnlocked();
+        checkWait = 2;
+        if (pet) pet.sprite = skin(); // 황금 옷으로 갈아입기
+      }
       if (!unlocked || !player) return;
       var lead = follower || player;
       if (!pet) {
-        pet = { id: "pet_mimi", name: "미미", sprite: "mimi", col: 0, px: lead.px - 30, py: lead.py + 4,
+        pet = { id: "pet_mimi", name: "미미", sprite: skin(), col: 0, px: lead.px - 30, py: lead.py + 4,
           facing: "down", near: false, h: 70, pose: null, lift: 0, tilt: 0, squash: 1 };
         hist = [];
       }
