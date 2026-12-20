@@ -91,7 +91,11 @@
     var bi = Math.floor(bp), bf = bp - bi;
     var Lt = t - P.logoAt;
     // 로고 가운데: 세로 화면은 부적판(화면 가운데)에 가리지 않게 위쪽 빈 곳에
-    var cx = F.ox + 611 * F.sx, cy = h > w * 1.2 ? h * 0.3 : F.oy + 834 * F.sy;
+    // (부적판이 옆 칸에 따로 있으면 = 가로/넓은 화면 → 정중앙)
+    var VW = ctx.canvas.clientWidth || window.innerWidth;
+    var overPad = VW - w <= 40 && h > w * 1.2;
+    var cx = F.ox + 611 * F.sx, cy = overPad ? h * 0.3 : h * 0.5;
+    S.posterFx.logoY = overPad ? 0.3 : 0.5;
     // 로고 직전 빨려 듦 → 쾅 하고 밀려남
     var pull = Lt < 0 && Lt > -0.5 ? -0.06 * ease((Lt + 0.5) / 0.5) : Lt >= 0 ? 0.08 * Math.exp(-Lt * 5) : 0;
 

@@ -254,7 +254,7 @@
         imp.shake = 1;
         for (var b = 0; b < 22; b++) {
           var pp = spawn("paper", true), an = Math.random() * 6.28, sp = 0.5 + Math.random() * 0.9;
-          pp.x = 0.5; pp.y = innerHeight > innerWidth * 1.2 ? 0.3 : 0.5; pp.vx = Math.cos(an) * sp; pp.v = Math.sin(an) * sp * 0.8; pp.s *= 1.3;
+          pp.x = 0.5; pp.y = S.posterFx && S.posterFx.logoY ? S.posterFx.logoY : 0.5; pp.vx = Math.cos(an) * sp; pp.v = Math.sin(an) * sp * 0.8; pp.s *= 1.3;
           parts.push(pp);
         }
       }

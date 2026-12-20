@@ -310,7 +310,7 @@
     var cm = 1 + Math.min(combo, 40) / 40;
     fx.hitstop(s.hitstopMs * (0.5 + 0.5 * gf) * Math.min(1.4, cm));
     fx.shake(s.shakePx * gf * cm);
-    fx.burst(pt.x, pt.y, Math.round(s.particles * gf * cm), 0.6 + 0.5 * gf * cm, INK);
+    fx.burst(pt.x, pt.y, Math.round(s.particles * gf * cm), 0.6 + 0.5 * gf * cm, S.board ? S.board.ink : INK);
     if (g === "PERFECT") fx.burst(pt.x, pt.y, Math.round(s.particles * 0.3 * cm), 0.9, "#ffd457");
     fx.flash(0.5 * gf * cm);
     fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
@@ -514,6 +514,8 @@
   }
 
   function drawPaper(bounce, phase) {
+    // 먹판(stage_board.js)이 있으면 그걸로 그림
+    if (S.board && S.board.draw(ctx, bounce, phase, { lay: lay, offX: offX, offY: offY, scale: scale, dy: PAPER_DY, w: viewW, h: viewH })) return;
     var k = 1 + 0.012 * bounce * (PHASE_BOUNCE[phase] || 0.5);
     ctx.save();
     ctx.translate(270, 470);
@@ -539,12 +541,12 @@
 
   function drawGuide(n, t, alpha, isCurrent) {
     var st = L.STROKES[n.strokeId];
-    var passed = isCurrent && drawing && drawing.note === n ? drawing.tracker.idx : 0;
+    var passed = isCurrent && drawing && drawing.note === n ? drawing.tracker.idx : 0, GUIDE = S.board ? S.board.guide : "rgba(60,40,20,";
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(60,40,20,0.22)";
+    ctx.strokeStyle = GUIDE + "0.22)";
     ctx.lineWidth = 30;
     ctx.beginPath();
     ctx.moveTo(st.path[0].x, st.path[0].y);
@@ -553,7 +555,7 @@
     var p1 = st.path[st.path.length - 2];
     var p2 = st.path[st.path.length - 1];
     var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-    ctx.fillStyle = "rgba(60,40,20,0.35)";
+    ctx.fillStyle = GUIDE + "0.35)";
     ctx.beginPath();
     ctx.moveTo(p2.x + Math.cos(ang) * 26, p2.y + Math.sin(ang) * 26);
     ctx.lineTo(p2.x + Math.cos(ang + 2.4) * 22, p2.y + Math.sin(ang + 2.4) * 22);
@@ -578,11 +580,11 @@
       ctx.fill();
       ctx.setLineDash(done ? [] : [7, 6]);
       ctx.lineWidth = gate.kind === "corner" ? 3 : 2;
-      ctx.strokeStyle = done ? "rgba(40,140,70,0.9)" : gate.kind === "corner" ? "rgba(198,43,34,0.75)" : timed ? "rgba(120,60,200,0.85)" : "rgba(60,40,20,0.55)";
+      ctx.strokeStyle = done ? "rgba(40,140,70,0.9)" : gate.kind === "corner" ? "rgba(198,43,34,0.75)" : timed ? "rgba(160,100,255,0.9)" : GUIDE + "0.55)";
       ctx.stroke();
       ctx.setLineDash([]);
       if (timed || g === 0) {
-        ctx.fillStyle = timed ? "rgba(120,60,200,0.95)" : "rgba(60,40,20,0.8)";
+        ctx.fillStyle = timed ? "rgba(170,120,255,0.95)" : GUIDE + "0.8)";
         ctx.fillText(timed ? "♪" : "시작", gate.x, gate.y + (gate.y < 470 ? -r - 12 : r + 14));
       }
     }
@@ -591,7 +593,7 @@
     var end = st.gates[st.gates.length - 1];
     if (t < n.t0 && !drawing) {
       var r0 = (n.t0 - t) / (1.5 * BEAT);
-      if (r0 <= 1) ring(start.x, start.y, L.gateRadius(start) * (1 + 1.6 * r0), 3, "rgba(60,40,20," + (0.25 + 0.6 * (1 - r0)).toFixed(3) + ")");
+      if (r0 <= 1) ring(start.x, start.y, L.gateRadius(start) * (1 + 1.6 * r0), 3, GUIDE + (0.25 + 0.6 * (1 - r0)).toFixed(3) + ")");
     }
     var rem = (n.t1 - t) / Math.max(BEAT, n.t1 - n.t0);
     if (rem <= 1) {
@@ -641,7 +643,7 @@
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);
-        L.inkPath(ctx, drawing.tracker.points, w, INK, 0.9);
+        L.inkPath(ctx, drawing.tracker.points, w, S.board ? S.board.ink : INK, 0.9);
       }
     }
     fx.drawWorld(ctx);
