@@ -189,7 +189,7 @@
         }
         var fade = sn.hold > 0.45 ? 1 - (sn.hold - 0.45) / 0.45 : 1;
         if (sn.clean) {
-          inkPath(ctx, pts, 20 + 6 * sn.power, "#1d1712", 0.92 * fade);
+          inkPath(ctx, pts, 20 + 6 * sn.power, L.fx.snapInk || "#1d1712", 0.92 * fade); // 판정 뒤 남는 획 (먹판에선 금빛)
           // 획 번쩍임
           if (sn.t >= 1 && sn.hold < 0.25) {
             var fl = 1 - sn.hold / 0.25;
