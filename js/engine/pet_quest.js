@@ -1,0 +1,248 @@
+/**
+ * 펫 얻기 퀘스트 (pet_quest) — 펫마다 같은 틀로 "말 걸기 → 심부름 → 다시 말 걸기 → 동료!" 를 만든다.
+ *
+ * 새 펫 추가 = 아래 PETS 에 한 덩어리 추가하면 끝.
+ *   npc   : 아직 동료가 아닐 때 지도에 서 있는 자리 { map, col, row, facing }
+ *   steps : 차례대로 깨는 단계. at 이 "npc" 면 그 펫에게 가서 말 걸기, { map, col, row } 면 그 칸 근처로 가기.
+ *           say(대사 여러 줄), tracker(위쪽 퀘스트 안내), item(얻는 물건 이름), join(true 면 이 단계를 깨면 동료)
+ *   wait  : 아직 심부름 중일 때 펫에게 다시 말 걸면 하는 말
+ *   night : true 면 밤에만 지도에 나타나고 말을 걸 수 있다
+ * 진행 상황은 localStorage "gangsi.petQuest" 에 저장. 주소 ?petreset=1 은 처음부터, ?pet=nabi 는 바로 얻기(시험용).
+ * 미미는 처음부터 함께하는 펫이라 여기 없다(mimi_pet.js 가 owned() 목록 앞에 붙인다).
+ * map_travel.js 뒤에 불러온다.
+ */
+(function () {
+  var M = window.Moshan;
+  var R = M && M.engine && M.engine.mapRenderer;
+  if (!R) return;
+  var TILE = 85;
+
+  var PETS = [
+    {
+      id: "nabi", name: "나비", sprite: "nabi", h: 88,
+      face: "./assets/chars/nabi_portrait.webp?v=1",
+      npc: { map: "mountainTop", col: 2, row: 13, facing: "right" },
+      night: true, // 밤에만 나타난다(시간 바꾸기: map_time.js)
+      steps: [
+        {
+          at: "npc",
+          say: [
+            "팔랑~ 어머, 도사님이다! 산신각 바람 타고 여기까지 날아왔어요.",
+            "근데요… 제 머리에 달던 <b>오색천</b>이 바람에 날아가 버렸어요. 흑.",
+            "아마 <b>밤산 중턱 신목(큰 나무)</b>에 걸렸을 거예요. 찾아 주시면… 저 도사님 따라갈래요!"
+          ],
+          tracker: "나비의 오색천 찾기 · 밤산 중턱 왼쪽 위 신목으로"
+        },
+        {
+          at: { map: "mountainMid", col: 2, row: 7 },
+          item: "오색천",
+          say: ["신목 가지에 알록달록한 천이 걸려 있다. 살살 풀어서 챙겼다! <b>오색천</b>을 얻었다."],
+          tracker: "오색천을 나비에게 가져다주기 · 밤산 정상"
+        },
+        {
+          at: "npc", join: true,
+          say: [
+            "우와아! 제 오색천이에요! 바람 냄새도 그대로야~",
+            "약속대로 오늘부터 도사님 일행이에요. 미미야, 잘 부탁해! 팔랑팔랑~"
+          ]
+        }
+      ],
+      wait: "오색천… 밤산 중턱 신목에 걸려 있을 거예요. 부탁해요, 도사님!"
+    }
+  ];
+
+  // ---------- 저장 ----------
+  var KEY = "gangsi.petQuest";
+  var st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+  try {
+    if (/[?&]petreset=1/.test(location.search)) st = {};
+    var q = /[?&]pet=(\w+)/.exec(location.search);
+    if (q) PETS.forEach(function (p) { if (p.id === q[1]) st[p.id] = p.steps.length; });
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function stepOf(p) { return st[p.id] || 0; }
+  function owned(p) { return stepOf(p) >= p.steps.length; }
+  function isNight() { var T = M.engine.mapTime; return T ? T.isNight() : true; }
+  function here(p, info) { return !owned(p) && info.mapId === p.npc.map && (!p.night || isNight()); } // 지금 지도에 서 있나
+
+  // ---------- 화면(대화창 · 퀘스트 안내 · 동료 축하) ----------
+  var ui = document.getElementById("village-ui");
+  function mk(tag, cls, parent) { var e = document.createElement(tag); e.className = cls; (parent || ui).appendChild(e); return e; }
+  var box = null, face, nameEl, textEl, nextBtn, tracker, joinEl;
+  function buildUi() {
+    if (box || !ui) return;
+    box = mk("div", "v-dialog pq-dialog hidden");
+    face = mk("img", "v-dialog-face pq-face", box);
+    nameEl = mk("p", "v-dialog-name pq-name", box);
+    textEl = mk("p", "v-dialog-text", box);
+    nextBtn = mk("button", "btn-primary pq-next", box);
+    nextBtn.type = "button";
+    nextBtn.addEventListener("click", nextLine);
+    tracker = mk("div", "pq-tracker hidden");
+    joinEl = mk("div", "pq-join hidden");
+  }
+  var talk = null; // { pet, lines, i, done }
+  function openTalk(p, lines, done) {
+    buildUi();
+    if (!box) return;
+    talk = { pet: p, lines: lines, i: 0, done: done };
+    face.src = p.face;
+    nameEl.textContent = p.name + (owned(p) ? " · 동료" : " · 펫 퀘스트");
+    showLine();
+    box.classList.remove("hidden");
+    document.body.classList.add("pq-open"); // 대화 중엔 아래쪽 다른 버튼 숨기기
+  }
+  function showLine() {
+    textEl.innerHTML = talk.lines[talk.i];
+    nextBtn.textContent = talk.i < talk.lines.length - 1 ? "다음 ▶" : "알겠어!";
+  }
+  function nextLine() {
+    if (!talk) return;
+    if (talk.i < talk.lines.length - 1) { talk.i++; showLine(); return; }
+    var done = talk.done;
+    talk = null;
+    box.classList.add("hidden");
+    document.body.classList.remove("pq-open");
+    if (done) done();
+  }
+  function setTracker() {
+    buildUi();
+    if (!tracker) return;
+    var text = "";
+    for (var i = 0; i < PETS.length && !text; i++) {
+      var p = PETS[i], s = stepOf(p);
+      if (s > 0 && s < p.steps.length) text = (p.steps[s - 1].tracker || "");
+    }
+    tracker.innerHTML = text ? "📜 " + text : "";
+    tracker.classList.toggle("hidden", !text);
+  }
+  var joinTimer = 0;
+  function showJoin(p) {
+    buildUi();
+    if (!joinEl) return;
+    joinEl.innerHTML = '<img src="' + p.face + '" alt="" /><b>새 동료!</b><span>' + p.name + "(이)가 일행이 되었다</span>";
+    joinEl.classList.remove("hidden");
+    joinTimer = 3.2;
+    var sfx = window.GangsiLab && window.GangsiLab.sfx;
+    try { if (sfx && sfx.tick) { sfx.tick(0); setTimeout(function () { sfx.tick(4); }, 120); setTimeout(function () { sfx.tick(8); }, 240); } } catch (e) {}
+  }
+
+  // ---------- 단계 진행 ----------
+  function advance(p) {
+    var s = stepOf(p), step = p.steps[s];
+    openTalk(p, step.say, function () {
+      st[p.id] = s + 1;
+      save();
+      setTracker();
+      if (step.join) showJoin(p);
+    });
+  }
+  function near(info, map, col, row) {
+    return info.mapId === map && Math.abs(info.col - col) <= 1 && Math.abs(info.row - row) <= 1;
+  }
+  var lastKey = "";
+  function check(info) {
+    var key = info.mapId + ":" + info.col + "," + info.row + (isNight() ? "n" : "d");
+    if (key === lastKey || info.moving || talk) return;
+    lastKey = key;
+    for (var i = 0; i < PETS.length; i++) {
+      var p = PETS[i], s = stepOf(p);
+      if (owned(p)) continue;
+      var at = p.steps[s].at;
+      var atNpc = here(p, info) && near(info, p.npc.map, p.npc.col, p.npc.row);
+      if (at === "npc" && atNpc) { advance(p); return; }
+      if (at !== "npc" && near(info, at.map, at.col, at.row)) { advance(p); return; }
+      if (atNpc && s > 0) { openTalk(p, [p.wait], null); return; }
+    }
+  }
+
+  // ---------- 지도 위: 아직 동료가 아닌 펫 세우기 + 머리 위 표시 ----------
+  var npcObj = {};
+  function npcOf(p) {
+    if (!npcObj[p.id]) {
+      npcObj[p.id] = { id: "pet_npc_" + p.id, name: p.name, sprite: p.sprite, col: p.npc.col, row: p.npc.row,
+        px: p.npc.col * TILE + TILE / 2, py: p.npc.row * TILE + TILE * 0.62, facing: p.npc.facing || "down", near: false, h: p.h };
+    }
+    return npcObj[p.id];
+  }
+  var Pet = M.engine.mapPet;
+  if (Pet) {
+    var baseAdd = Pet.addItems;
+    Pet.addItems = function (items, player, follower, dt) {
+      var info = R.getInfo();
+      for (var i = 0; i < PETS.length; i++) {
+        var p = PETS[i];
+        if (!here(p, info)) continue;
+        var o = npcOf(p);
+        o.near = Math.abs(info.col - o.col) <= 1 && Math.abs(info.row - o.row) <= 1;
+        items.push({ kind: "npc", y: o.py, obj: o });
+      }
+      baseAdd(items, player, follower, dt);
+    };
+  }
+
+  function bubble(ctx, x, y, mark, t) {
+    y -= Math.abs(Math.sin(t * 4)) * 6;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.fillStyle = mark === "!" ? "#ffd23f" : "#9fd8ff";
+    ctx.strokeStyle = "#2a1b06";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -18, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2a1b06";
+    ctx.font = "900 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(mark, 0, -11);
+    ctx.restore();
+  }
+  function sparkle(ctx, x, y, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var k = 0; k < 5; k++) {
+      var a = Math.max(0, Math.sin(t * 3 + k * 1.3));
+      ctx.fillStyle = "rgba(255,230,140," + (a * 0.9).toFixed(2) + ")";
+      var sx = x + Math.cos(k * 2.1 + t) * 22, sy = y - 30 + Math.sin(k * 1.7 + t * 1.3) * 18;
+      ctx.fillRect(sx - 1, sy - 5, 2, 10);
+      ctx.fillRect(sx - 5, sy - 1, 10, 2);
+    }
+    ctx.restore();
+  }
+
+  var time = 0, tracked = false;
+  var baseRender = R.render;
+  R.render = function (ctx, dt) {
+    baseRender(ctx, dt);
+    time += dt || 0.016;
+    if (!tracked) { tracked = true; setTracker(); }
+    if (joinTimer > 0 && (joinTimer -= dt) <= 0 && joinEl) joinEl.classList.add("hidden");
+    var TR = M.engine.mapTravel;
+    if (TR && TR.busy()) return;
+    var info = R.getInfo();
+    try {
+      check(info);
+      for (var i = 0; i < PETS.length; i++) {
+        var p = PETS[i], s = stepOf(p);
+        if (owned(p)) continue;
+        var at = p.steps[s].at;
+        if (here(p, info)) {
+          var o = npcOf(p);
+          bubble(ctx, o.px - info.camX, o.py - info.camY - p.h - 8, at === "npc" ? (s === 0 ? "!" : "?") : "…", time);
+        }
+        if (at !== "npc" && info.mapId === at.map) sparkle(ctx, at.col * TILE + TILE / 2 - info.camX, at.row * TILE + TILE * 0.62 - info.camY, time);
+      }
+    } catch (e) {}
+  };
+
+  M.engine.petQuest = {
+    pets: PETS,
+    // 동료가 된 퀘스트 펫 목록(얻은 차례) → mimi_pet 이 줄줄이 따라오게 그린다
+    owned: function () { return PETS.filter(owned).map(function (p) { return { id: p.id, sprite: p.sprite, name: p.name, h: p.h }; }); },
+    stepOf: function (id) { for (var i = 0; i < PETS.length; i++) if (PETS[i].id === id) return stepOf(PETS[i]); return -1; },
+    talking: function () { return !!talk; },
+    reset: function () { st = {}; save(); setTracker(); lastKey = ""; }
+  };
+})();

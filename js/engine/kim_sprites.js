@@ -59,9 +59,16 @@
   // 라이벌 백도사: front back left right slash(목검) cast(부적) portrait full
   M.engine.baekSprites = makeSet("baek_", ["front", "back", "left", "right", "slash", "cast", "portrait", "full"]);
   // 모산리 주민 9명: front back left right action(가까이 가면 하는 동작) portrait full
-  ["park", "minwoo", "jisoo", "han", "kang", "soonja", "chulsoo", "harin", "taeho"].forEach(function (id) {
+  ["park", "minwoo", "jisoo", "han", "kang", "soonja", "chulsoo", "harin", "taeho", "nabi"].forEach(function (id) {
     var key = "res_" + id;
     M.engine[key] = makeSet(id + "_", ["front", "back", "left", "right", "action", "portrait"]);
+    SETS[id] = key;
+  });
+  // 밤산 중턱 사람들(map_hikers.js): 스님 · 산 관리자 · 등산 커플(여·남) · 심마니 · 열혈 등산객
+  //   front back left right action(동작1) action2(동작2) portrait
+  ["monk", "ranger", "couple_f", "couple_m", "simmani", "hiker"].forEach(function (id) {
+    var key = "field_" + id;
+    M.engine[key] = makeSet(id + "_", ["front", "back", "left", "right", "action", "action2", "portrait"]);
     SETS[id] = key;
   });
   M.engine.drawSpriteNpc = function (ctx, sx, sy, npc) {

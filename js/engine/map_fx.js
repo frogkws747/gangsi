@@ -60,6 +60,7 @@
   ];
   // 폭포(물 칸 말고 따로)
   var FALLS = [{ x: 1300, y: 130, w: 110, h: 360 }];
+  var WATER = 1; // 물 반짝임 세기(지도 데이터 waterFx)
   var VILLAGE_MAP = map, VILLAGE_LIGHTS = LIGHTS, VILLAGE_FALLS = FALLS;
   // 지금 서 있는 지도에 맞춰 물칸·불빛·폭포를 바꾼다(산 필드는 지도 데이터의 lights·falls)
   function useMap(id) {
@@ -67,6 +68,7 @@
     map = md;
     LIGHTS = md === VILLAGE_MAP ? VILLAGE_LIGHTS : (md.lights || []);
     FALLS = md === VILLAGE_MAP ? VILLAGE_FALLS : (md.falls || []);
+    WATER = md.waterFx != null ? md.waterFx : 1;
   }
 
   // ---------- 그리기 준비 ----------
@@ -364,7 +366,7 @@
     grade(ctx, s);
     if (D) D.drawFog(ctx, info, t, s);
     drawRays(ctx, t, s);
-    drawWater(ctx, camX, camY, t, 0.55 + 0.45 * (1 - s.night));
+    drawWater(ctx, camX, camY, t, WATER * (0.55 + 0.45 * (1 - s.night)));
     drawLights(ctx, camX, camY, t, s);
     spawnMotes(camX, camY, s);
     drawMotes(ctx, camX, camY, dt, s);

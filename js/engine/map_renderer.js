@@ -90,8 +90,7 @@
     var sp = map.spawns.player, st = map.spawns.starterJiangshi, rv = map.spawns.tutorialRival;
     player = { col: sp.col, row: sp.row, px: tileX(sp.col), py: tileY(sp.row),
       facing: sp.facing || "right", step: null, path: [], walk: 0 };
-    follower = { col: st.col, row: st.row, px: tileX(st.col), py: tileY(st.row),
-      facing: st.facing || "right", step: null, hop: 0 };
+    follower = null; // 예전 '스타터 강시'는 뺐다 — 이제 펫 미미(mimi_pet.js)가 김이단을 따라온다 (st 는 안 씀)
     rival = { col: rv.col, row: rv.row, px: tileX(rv.col), py: tileY(rv.row),
       facing: rv.facing || "left", cleared: false, alert: false, armed: true };
     npcs = (map.npcs || []).map(mkNpc);
