@@ -45,19 +45,31 @@
     ]
   };
 
-  // 다단히트 러시: 짧은 단획 n개가 반 박 긋고 반 박 쉬며 판 여기저기에서 연달아 (from = 몇 번째 자리부터)
-  S.RUSH = function (n, from) {
-    var out = [];
-    for (var i = 0; i < n; i++) out.push([L.DASHES[(i + (from || 0)) % L.DASHES.length], 0.5, 0.5]);
+  // 다단히트 러시: 짧은 단획 n개가 연달아 (from = 모양 속 몇 번째 자리부터)
+  // 모양: scatter 판 여기저기 · ring 시계 방향 한 바퀴(모두 가운데로) · cross X 베기 · plus 좌우·위아래 십자
+  // 리듬: even 박마다(반 박 긋고 반 박 쉼) · pair 두 번 치고 한 박 쉼 · triple 세 번 치고 한 박 쉼
+  var RUSH_SHAPES = {
+    scatter: null, // = L.DASHES
+    ring: ["dash_ct", "dash_tr", "dash_mr", "dash_br", "dash_cb", "dash_bl", "dash_ml", "dash_tl"],
+    cross: ["dash_tl", "dash_br", "dash_tr", "dash_bl"],
+    plus: ["dash_ml", "dash_mr", "dash_ct", "dash_cb"]
+  };
+  var RUSH_BEAT = { even: 1, pair: 2, triple: 3 };
+  S.RUSH = function (n, from, shape, rhythm) {
+    var order = RUSH_SHAPES[shape] || L.DASHES, group = RUSH_BEAT[rhythm] || 1, out = [];
+    for (var i = 0; i < n; i++) {
+      var last = (i + 1) % group === 0 && group > 1;
+      out.push([order[(i + (from || 0)) % order.length], 0.5, last ? 1.5 : 0.5]);
+    }
     return out;
   };
 
   // [획 id, 획 박자 수, 다음 획까지 쉬는 박]
   S.PATTERNS = {
     p1: [["hline", 2, 2], ["vline", 2, 2], ["curve", 2, 2], ["giyeok", 2, 2]],
-    p2: [["giyeok", 2, 2], ["vshape", 2, 2], ["digeut", 2, 2], ["zigzag", 2, 2], ["curve", 2, 2], ["rieul", 3, 1]],
+    p2: [["giyeok", 2, 2], ["vshape", 2, 2], ["digeut", 2, 2]].concat(S.RUSH(4, 0, "cross"), [["curve", 2, 2]], S.RUSH(3, 0, "plus", "triple")),
     p2b: [["stairs", 3, 1], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1]].concat(S.RUSH(6)),
-    p3: S.RUSH(8).concat([["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2]], S.RUSH(6, 4), [["rieul", 3, 1], ["giyeok", 1, 1]])
+    p3: S.RUSH(8).concat(S.RUSH(4, 0, "ring"), [["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2]], S.RUSH(6, 4), S.RUSH(4, 0, "cross", "pair"), [["giyeok", 1, 1]])
   };
 
   S.beatSec = function (song) {
@@ -76,6 +88,9 @@
   S.buildChart = function (song) {
     var sections = [];
     var notes = [];
+    var seed = 0;
+    try { seed = parseInt(new URLSearchParams(window.location.search).get("seed"), 10) || 0; } catch (err) {}
+    var rng = S.makeRng ? S.makeRng(seed) : Math.random;
     for (var i = 0; i < song.sections.length; i++) {
       var sec = song.sections[i];
       var b0 = S.barBeat(song, sec.fromBar);
@@ -97,30 +112,35 @@
       sections.push(info);
       if (sec.type !== "play") continue;
 
-      var pat = S.PATTERNS[sec.pattern] || S.PATTERNS.p1;
-      var cursor = b0 + (sec.leadBeats || 0);
-      var k = 0;
-      while (true) {
-        var step = pat[k % pat.length];
-        var st = L.STROKES[step[0]];
-        var beats = step[1];
-        if (!st || cursor + beats > b1) break;
+      // 음원 분석 지도가 있으면 박자 따라 랜덤 채보(stage_beats.js), 없으면 고정 패턴 반복
+      var steps = S.autoSteps && !sec.fixed ? S.autoSteps(song, sec, b0, b1, rng) : null;
+      if (!steps) {
+        steps = [];
+        var pat = S.PATTERNS[sec.pattern] || S.PATTERNS.p1;
+        for (var cursor = b0 + (sec.leadBeats || 0), k = 0; ; k++) {
+          var step = pat[k % pat.length];
+          if (!L.STROKES[step[0]] || cursor + step[1] > b1) break;
+          steps.push({ id: step[0], beat: cursor, beats: step[1] });
+          cursor += step[1] + step[2];
+        }
+      }
+      for (var j = 0; j < steps.length; j++) {
+        var sp = steps[j];
+        if (!L.STROKES[sp.id]) continue;
         notes.push({
           id: notes.length,
-          strokeId: step[0],
+          strokeId: sp.id,
           section: i,
           phase: sec.phase,
-          startBeat: cursor,
-          endBeat: cursor + beats,
-          beats: beats,
-          t0: S.beatTime(song, cursor),
-          t1: S.beatTime(song, cursor + beats),
+          startBeat: sp.beat,
+          endBeat: sp.beat + sp.beats,
+          beats: sp.beats,
+          t0: S.beatTime(song, sp.beat),
+          t1: S.beatTime(song, sp.beat + sp.beats),
           state: "pending",
           result: null
         });
         info.noteCount++;
-        cursor += beats + step[2];
-        k++;
       }
     }
     return { sections: sections, notes: notes, endSec: song.endSec };

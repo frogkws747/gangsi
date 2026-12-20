@@ -52,9 +52,9 @@
 
   // 느린 곡이라 1박도 0.73초 → 획을 길고 둥글게. [획 id, 획 박자 수, 쉬는 박]
   S.PATTERNS.n1 = [["hline", 2, 2], ["curve", 2, 2], ["vline", 2, 2], ["circle", 3, 1]];
-  S.PATTERNS.n2 = [["curve", 2, 2], ["giyeok", 2, 2], ["vshape", 2, 2], ["circle", 3, 1], ["hline", 1, 1], ["rieul", 2, 2]];
+  S.PATTERNS.n2 = [["curve", 2, 2], ["giyeok", 2, 2], ["vshape", 2, 2], ["circle", 3, 1], ["hline", 1, 1]].concat(S.RUSH(2, 0, "plus", "pair"));
   S.PATTERNS.n2b = [["stairs", 3, 1], ["curve", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2]];
-  S.PATTERNS.n3 = S.RUSH(6).concat([["circle", 3, 1], ["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["rieul", 3, 1], ["giyeok", 2, 2]]);
+  S.PATTERNS.n3 = S.RUSH(6).concat([["circle", 3, 1]], S.RUSH(4, 0, "ring"), [["vshape", 1, 1], ["hline", 1, 1]], S.RUSH(3, 0, "cross", "triple"), [["giyeok", 2, 2]]);
 
   S.SONG_ORDER.push("nabi_sunday"); // 첫 곡 다음에 나오는 새 곡
 
