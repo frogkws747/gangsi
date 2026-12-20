@@ -100,4 +100,54 @@
       }).catch(function () {});
     } catch (e) {}
   };
+
+  // ---------- 전체화면 전환 버튼 (게임 화면 위 줄 + 시작 화면) ----------
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function toast(msg) {
+    var t = document.createElement("div");
+    t.textContent = msg;
+    t.style.cssText = "position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:80;padding:10px 14px;border-radius:12px;" +
+      "background:rgba(20,12,6,0.9);color:#ffe6a8;font:700 14px sans-serif;text-align:center;max-width:86vw;pointer-events:none;";
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  }
+  S.layout.toggleFull = function () {
+    var el = document.documentElement;
+    try {
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (el.requestFullscreen) el.requestFullscreen().catch(function () { toast("이 브라우저는 전체화면을 막았어요"); });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else toast("아이폰은 공유 → '홈 화면에 추가'로 열면 전체화면이 돼요");
+    } catch (e) { toast("전체화면으로 바꾸지 못했어요"); }
+  };
+  function fsButtons() {
+    var mk = function (cls) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.setAttribute("aria-label", "전체화면");
+      b.addEventListener("click", function (e) { e.stopPropagation(); S.layout.toggleFull(); });
+      return b;
+    };
+    var swap = document.getElementById("btn-swap");
+    var hudBtn = mk("mini-btn fs-btn");
+    hudBtn.style.cssText = "font-size:18px;margin-left:6px;";
+    if (swap && swap.parentNode) swap.parentNode.insertBefore(hudBtn, swap.nextSibling);
+    var startBtn = mk("fs-btn fs-float");
+    startBtn.style.cssText = "position:fixed;top:10px;right:10px;z-index:30;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,230,168,0.4);" +
+      "background:rgba(20,12,6,0.6);color:#ffe6a8;font-size:20px;cursor:pointer;";
+    document.body.appendChild(startBtn);
+    function sync() {
+      var on = !!fsEl();
+      hudBtn.textContent = startBtn.textContent = on ? "🗗" : "⛶";
+      var hud = document.getElementById("hud");
+      startBtn.style.display = hud && !hud.classList.contains("hidden") ? "none" : "block"; // 게임 중엔 위 줄 버튼만
+    }
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    setInterval(sync, 500);
+    sync();
+  }
+  if (document.body) fsButtons();
+  else document.addEventListener("DOMContentLoaded", fsButtons);
 })();

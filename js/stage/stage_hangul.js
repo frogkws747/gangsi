@@ -1,5 +1,5 @@
 /**
- * 한글 자음 그리기 (stage_hangul) — ㄱ~ㅎ 14자를 단획(곧은 한 획) 또는 꺾는 획(2획 합침: ㄱ·ㄴ 모양)으로
+ * 한글 그리기 (stage_hangul) — 자음 ㄱ~ㅎ 14자 · 모음 ㅏ~ㅣ 10자를 단획(곧은 한 획) 또는 꺾는 획(2획 합침: ㄱ·ㄴ 모양)으로
  * - 쓰는 순서대로 이어 그으면 글자 하나 완성 → "ㄱ 완성!" (stage_hitfx.js 그림 완성 연출)
  * - 글자 칸: 왼 130 · 오른 410 · 위 320 · 아래 620 (가운데 270, 470)
  * - L.FIGURES 에 "h_ㄱ" 같은 이름으로 더하고, L.FIGURE_GROUPS 의 한글 묶음에 넣음 (그림 반 · 한글 반)
@@ -26,8 +26,20 @@
     "ㅋ": [[[X0, Y0], [X1, Y0], [X1, Y1]], [[X0, MY], [X1, MY]]],
     "ㅌ": [[[X0, Y0], [X1, Y0]], [[X0, MY], [X1, MY]], [[X0, Y0], [X0, Y1], [X1, Y1]]],
     "ㅍ": [[[X0, Y0], [X1, Y0]], [[200, Y0], [200, Y1]], [[340, Y0], [340, Y1]], [[X0, Y1], [X1, Y1]]],
-    "ㅎ": [[[MX, 285], [MX, 345]], [[X0, 375], [X1, 375]], ["o", MX, 520, 90]]
+    "ㅎ": [[[MX, 285], [MX, 345]], [[X0, 375], [X1, 375]], ["o", MX, 520, 90]],
+    // 모음: 전부 곧은 단획 (긴 ㅣ·ㅡ 는 1박, 짧은 곁획은 반 박)
+    "ㅏ": [[[MX, Y0], [MX, Y1]], [[MX, MY], [380, MY]]],
+    "ㅑ": [[[MX, Y0], [MX, Y1]], [[MX, 420], [380, 420]], [[MX, 520], [380, 520]]],
+    "ㅓ": [[[160, MY], [MX, MY]], [[MX, Y0], [MX, Y1]]],
+    "ㅕ": [[[160, 420], [MX, 420]], [[160, 520], [MX, 520]], [[MX, Y0], [MX, Y1]]],
+    "ㅗ": [[[MX, 390], [MX, 500]], [[X0, 500], [X1, 500]]],
+    "ㅛ": [[[210, 390], [210, 500]], [[330, 390], [330, 500]], [[X0, 500], [X1, 500]]],
+    "ㅜ": [[[X0, 440], [X1, 440]], [[MX, 440], [MX, 550]]],
+    "ㅠ": [[[X0, 440], [X1, 440]], [[210, 440], [210, 550]], [[330, 440], [330, 550]]],
+    "ㅡ": [[[X0, MY], [X1, MY]]],
+    "ㅣ": [[[MX, Y0], [MX, Y1]]]
   };
+  var VOWELS = "ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ";
 
   function dirOf(a, b) {
     var dx = b[0] - a[0], dy = b[1] - a[1];
@@ -59,7 +71,7 @@
     return s;
   }
 
-  var group = [];
+  var group = [], vowels = [];
   Object.keys(CHARS).forEach(function (ch) {
     var specs = CHARS[ch];
     if (specs[0] === "o") specs = [specs];
@@ -73,8 +85,8 @@
     });
     L.FIGURES[shape] = function () { return steps.slice(); };
     L.FIGURE_NAME[shape] = ch + " 완성!";
-    group.push(shape);
+    (VOWELS.indexOf(ch) >= 0 ? vowels : group).push(shape);
   });
-  // 그림(별·십자가·만자·X·Z) 묶음과 한글 묶음을 반반으로 고름
-  L.FIGURE_GROUPS = [Object.keys(L.FIGURES).filter(function (k) { return k.indexOf("h_") !== 0; }), group];
+  // 그림(별·십자가·만자·X·Z) · 자음 · 모음 세 묶음에서 고르게 고름
+  L.FIGURE_GROUPS = [Object.keys(L.FIGURES).filter(function (k) { return k.indexOf("h_") !== 0; }), group, vowels];
 })();
