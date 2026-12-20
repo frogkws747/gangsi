@@ -72,6 +72,8 @@
 .ss-stats span { display: flex; flex-direction: column; gap: 2px; padding: 7px 2px; border-radius: 12px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); font-size: 15px; font-weight: 800; backdrop-filter: blur(4px); }
 .ss-stats small { font-size: 10px; font-weight: 400; color: #cabfa4; }
 .ss-stars { font-style: normal; color: #ffd457; font-size: 13px; letter-spacing: -1px; }
+.ss-stars.hard { color: #ff7a5c; }
+.ss-stars.expert { color: #d69cff; text-shadow: 0 0 8px rgba(190, 110, 255, 0.8); }
 .ss-stars i { font-style: normal; color: rgba(255, 255, 255, 0.2); }
 .ss-stats .rank-S { color: #ff8a5c; }
 .ss-stats .rank-A { color: #ffd94f; }
@@ -79,6 +81,16 @@
 .ss-phases { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .ss-phases span { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #e8dcc0; }
 .ss-played { margin: 0; font-size: 11px; color: #cabfa4; }
+.ss-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; margin-top: 2px; }
+.ss-diff {
+  padding: 8px 2px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.5); color: #cabfa4;
+  font-size: 12px; font-weight: 900; line-height: 1; letter-spacing: 0.03em; cursor: pointer; font-family: inherit;
+}
+.ss-diff.on.easy { background: #3f9e5a; border-color: #8fe0a4; color: #fff; box-shadow: 0 0 14px rgba(110, 220, 140, 0.45); }
+.ss-diff.on.normal { background: #c8902a; border-color: #ffd457; color: #1b1408; box-shadow: 0 0 14px rgba(255, 212, 87, 0.45); }
+.ss-diff.on.hard { background: #c0392b; border-color: #ff8a6c; color: #fff; box-shadow: 0 0 14px rgba(255, 90, 60, 0.5); }
+.ss-diff.on.expert { background: linear-gradient(180deg, #7b2cbf, #3c0d6b); border-color: #d69cff; color: #fff; box-shadow: 0 0 16px rgba(190, 110, 255, 0.6); }
+.song-select.land .ss-diff { padding: 6px 2px; }
 .ss-play {
   margin-top: 4px; width: 100%; padding: 14px; border: none; border-radius: 16px; font-size: 18px; font-weight: 900; color: #1b1408; cursor: pointer; font-family: inherit;
   background: linear-gradient(180deg, #ffe082, #f2b632); box-shadow: 0 5px 0 #9a6a12, 0 0 24px rgba(255, 212, 87, 0.35);

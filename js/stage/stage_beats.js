@@ -27,6 +27,28 @@
     2: { rush: 6, pRush: 0.55, lens: [1, 2, 2, 3], rest: 1.5 },
     3: { rush: 10, pRush: 0.8, lens: [1, 1, 2, 3], rest: 1 }
   };
+  // 난이도 (play.html?diff=easy|normal|hard, 곡 고르기에서 넘어옴)
+  //  EASY: 한 단계 쉬운 페이즈 성격 + 러시 짧고 드물게 + 1박 획 없음 + 쉼 1박 더
+  //  HARD: 한 단계 어려운 페이즈 성격 + 러시 길고 잦게 + 1박 획 섞임
+  //  EXPERT: 처음부터 절정 성격, 러시 최대 14타, 러시끼리 바로 이어지기도, 획 사이 쉼 반 박
+  S.DIFF = "normal";
+  try { var dq = new URLSearchParams(window.location.search).get("diff"); if (dq === "easy" || dq === "hard" || dq === "expert") S.DIFF = dq; } catch (err) {}
+  S.DIFF_NAME = { easy: "EASY", normal: "NORMAL", hard: "HARD", expert: "EXPERT" };
+  function tune(phase) {
+    var d = S.DIFF;
+    if (d === "easy") {
+      var e = PH[Math.max(1, phase - 1)];
+      return { rush: Math.max(2, Math.round(e.rush * 0.6)), pRush: e.pRush * 0.5, lens: [2, 2, 3], rest: e.rest + 1, pStar: 0.45 };
+    }
+    if (d === "expert") { // 처음부터 절정 성격 + 긴 러시가 쉴 틈 없이, 획 사이 쉼도 반 박까지
+      return { rush: 14, pRush: 0.95, lens: [1, 1, 2, 2, 3], rest: phase >= 3 ? 0.5 : 1, minRest: 0.5, chain: 0.5, strongQ: 0.45, quietQ: 0.08 };
+    }
+    if (d === "hard") {
+      var h = PH[Math.min(3, phase + 1)];
+      return { rush: h.rush + 3, pRush: Math.min(0.95, h.pRush + 0.2), lens: [1, 1, 2, 2, 3], rest: Math.max(1, h.rest - 0.5), strongQ: 0.58, quietQ: 0.18 };
+    }
+    return PH[phase] || PH[1];
+  }
   var SHAPES = ["scatter", "ring", "cross", "plus"];
   var RING = ["dash_ct", "dash_tr", "dash_mr", "dash_br", "dash_cb", "dash_bl", "dash_ml", "dash_tl"];
   var ORDER = { ring: RING, cross: ["dash_tl", "dash_br", "dash_tr", "dash_bl"], plus: ["dash_ml", "dash_mr", "dash_ct", "dash_cb"] };
@@ -54,9 +76,9 @@
     var vals = [];
     for (var b = b0; b < b1; b += 0.5) vals.push(lv(b));
     vals.sort(function (a, c) { return a - c; });
-    var strong = Math.max(2, vals[Math.floor(vals.length * 0.65)] || 0);
-    var quiet = Math.max(1, vals[Math.floor(vals.length * 0.25)] || 0);
-    var P = PH[sec.phase] || PH[1];
+    var P = tune(sec.phase || 1);
+    var strong = Math.max(2, vals[Math.floor(vals.length * (P.strongQ || 0.65))] || 0);
+    var quiet = Math.max(1, vals[Math.floor(vals.length * (P.quietQ || 0.25))] || 0);
     var out = [], last = "", cool = false, cur = b0 + (sec.leadBeats || 0);
     // 다음 시작점: 지금부터 1박 안에서 가장 센 반 박 (같으면 정박)
     var snap = function (from) {
@@ -72,6 +94,18 @@
       if (ahead <= quiet) { cur = snap(cur + 1); continue; }
       // 센 소리가 몰려 있으면 단획 러시 — 단획은 센 박 위에, 간격 1박 또는 1.5박(엇박)
       if (!cool && hits >= 2 && rng() < P.pRush) {
+        // 별 그리기: 다섯 변을 1박씩, 변 사이 반 박(센 박이면 1박) → 이어 그으면 ☆ 완성
+        if (L.STAR && cur + 9 <= b1 && rng() < (P.pStar || 0.3)) {
+          var star = L.STAR(Math.floor(rng() * 5), rng() < 0.5 ? 1 : -1);
+          for (var e = 0; e < 5; e++) {
+            out.push({ id: star[e], beat: cur, beats: 1 });
+            cur += lv(cur + 2) > lv(cur + 1.5) + 1 ? 2 : 1.5;
+          }
+          last = "";
+          cool = true;
+          cur = snap(cur + 0.5);
+          continue;
+        }
         var shape = SHAPES[Math.floor(rng() * SHAPES.length)];
         var order = ORDER[shape] || L.DASHES, k = Math.floor(rng() * order.length), n = 0;
         var maxN = 2 + Math.floor(rng() * (P.rush - 1));
@@ -83,7 +117,7 @@
           cur += a15 > a1 + 1 ? 1.5 : 1;
         }
         last = "";
-        cool = true; // 러시 다음엔 일반 획 하나 (단획만 계속되면 단조로움)
+        cool = !(P.chain && rng() < P.chain); // 러시 다음엔 일반 획 하나 (EXPERT 는 반쯤 러시가 바로 이어짐)
         cur = snap(cur + 0.5);
         continue;
       }
@@ -100,7 +134,7 @@
       out.push({ id: id, beat: cur, beats: bestL });
       last = id;
       cool = false;
-      cur = snap(cur + bestL + Math.max(1, P.rest - (rng() < 0.3 ? 0.5 : 0)));
+      cur = snap(cur + bestL + Math.max(P.minRest || 1, P.rest - (rng() < 0.3 ? 0.5 : 0)));
     }
     return out;
   };

@@ -119,7 +119,7 @@
       }
       guides(ctx);
       ctx.restore();
-      if (S.hitfx) S.hitfx.under(ctx, bounce); // 금빛 획 · 러시 미리보기 · 박자 맥박 (stage_hitfx.js)
+      if (S.hitfx) try { S.hitfx.under(ctx, bounce); } catch (err) { ctx.restore(); } // 금빛 획 · 러시 미리보기 · 박자 맥박 (stage_hitfx.js)
       drawRush(ctx);
       return true;
     }

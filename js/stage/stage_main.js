@@ -654,11 +654,11 @@
   }
 
   function frame(ms) {
+    requestAnimationFrame(frame); // 먼저 예약 → 한 프레임에서 오류가 나도 화면이 멈추지 않음
     var dt = lastFrameMs ? Math.min(0.05, (ms - lastFrameMs) / 1000) : 0.016;
     lastFrameMs = ms;
     update(dt);
     render(songT());
-    requestAnimationFrame(frame);
   }
 
   // ---------- 연결 ----------

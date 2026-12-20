@@ -275,6 +275,31 @@
   L.STROKES.dash_cb = dash("dash_cb", "↑", "U", [270, 640], [270, 520]);
   L.DASHES = ["dash_tl", "dash_br", "dash_tr", "dash_bl", "dash_ml", "dash_mr", "dash_ct", "dash_cb"];
 
+  // 별 단획: 다섯 꼭짓점 별(☆)의 한 변씩. 꼭짓점 i → i±2 로 다섯 번 이어 그으면 별 하나 (dash_s{i}{j})
+  var SV = [];
+  for (var sv = 0; sv < 5; sv++) {
+    var sa = -Math.PI / 2 + (sv * 2 * Math.PI) / 5;
+    SV.push([Math.round(270 + 190 * Math.cos(sa)), Math.round(470 + 190 * Math.sin(sa))]);
+  }
+  for (var si = 0; si < 5; si++) {
+    [2, 3].forEach(function (step) {
+      var sj = (si + step) % 5, p0 = SV[si], p1 = SV[sj];
+      var mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      L.STROKES["dash_s" + si + sj] = polyStroke("dash_s" + si + sj, "별 획 ☆", "별 ☆", ["S"], [p0, mid, p1],
+        { innerKind: "mid", axes: [{ d: "S", a: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) }], axisTol: (30 * Math.PI) / 180 });
+    });
+  }
+  // 별 하나 = 획 id 5개 (start = 시작 꼭짓점, dir = 1 시계 / -1 반시계)
+  L.STAR = function (start, dir) {
+    var out = [], v = start % 5;
+    for (var k = 0; k < 5; k++) {
+      var w = (v + (dir < 0 ? 3 : 2)) % 5;
+      out.push("dash_s" + v + w);
+      v = w;
+    }
+    return out;
+  };
+
   L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓", UR: "↗", DR: "↘", DL: "↙", UL: "↖" };
 
   L.gateRadius = function (gate) {

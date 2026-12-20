@@ -17,6 +17,7 @@
 
   function now() { return performance.now() / 1000; }
   function isDash(n) { return n && n.strokeId.indexOf("dash") === 0; }
+  function isStar(n) { return n && n.strokeId.indexOf("dash_s") === 0; }
   function beatOf(n) { return (n.t1 - n.t0) / n.beats; }
 
   // ---------- 경로 도우미 ----------
@@ -137,6 +138,17 @@
         ctx.stroke();
         ctx.restore();
       }
+    }
+    // 별 그리는 중: 이미 그은 변은 금빛으로 남아 별이 점점 완성됨
+    if (span && isStar(n)) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(" + GOLD + ",1)";
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = "rgba(255,226,140,0.9)";
+      ctx.lineWidth = 7;
+      for (var h = span[0]; h < c.i; h++) if (notes[h].state === "hit") { trace(ctx, L.STROKES[notes[h].strokeId].path); ctx.stroke(); }
+      ctx.restore();
     }
     // 2) 지금 그을 획
     var st = L.STROKES[n.strokeId];
@@ -295,8 +307,55 @@
     ctx.restore();
     return true;
   }
+  // 별 완성: 큰 금빛 별이 번쩍 → 커지며 돌고 사라짐 + "☆ 별 완성!"
+  var stars = [];
+  function starPts(r, rot) {
+    var P = [];
+    for (var k = 0; k <= 5; k++) {
+      var a = -Math.PI / 2 + rot + ((k * 2) % 5) * (2 * Math.PI / 5);
+      P.push({ x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) });
+    }
+    return P;
+  }
+  function drawStar(ctx, s, tn) {
+    var e = tn - s.t;
+    if (e > 0.9) return false;
+    var F = Math.floor(e * 30), k = Math.min(1, e / 0.9), fade = 1 - k;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalCompositeOperation = "lighter";
+    ctx.shadowColor = "rgba(" + GOLD + ",1)";
+    ctx.shadowBlur = 36;
+    ctx.strokeStyle = F <= 2 ? "rgba(255,255,255,1)" : "rgba(" + GOLD + "," + fade.toFixed(2) + ")";
+    ctx.lineWidth = (F <= 2 ? 22 : 14) * (0.4 + fade);
+    trace(ctx, starPts(190, 0)); // 그은 자리에 별이 번쩍
+    ctx.stroke();
+    ctx.lineWidth = 5 * fade + 1;
+    ctx.strokeStyle = "rgba(255,240,190," + (0.8 * fade).toFixed(2) + ")";
+    trace(ctx, starPts(190 + 260 * k, k * 1.2)); // 커지며 도는 별
+    ctx.stroke();
+    if (F <= 1) { ctx.fillStyle = "rgba(255,250,220,0.9)"; star(ctx, CX, CY, 120, [1, 1, 1, 1, 1], -Math.PI / 2, 0.38); ctx.fill(); }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowBlur = 0;
+    var pop = e < 0.1 ? 2 - e / 0.1 : 1;
+    ctx.globalAlpha = Math.min(1, fade * 2);
+    ctx.translate(CX, CY);
+    ctx.scale(pop, pop);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 46px sans-serif";
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = "#1a0b04";
+    ctx.strokeText("☆ 별 완성!", 0, 0);
+    ctx.fillStyle = "rgb(" + GOLD + ")";
+    ctx.fillText("☆ 별 완성!", 0, 0);
+    ctx.restore();
+    return true;
+  }
   function over(ctx) {
     var tn = now();
+    stars = stars.filter(function (s) { return drawStar(ctx, s, tn); });
     bursts = bursts.filter(function (b) { return drawBurst(ctx, b, tn); });
     slashes = slashes.filter(function (s) { return drawSlash(ctx, s, tn); });
     // 10타 넘는 마무리: 화면 가장자리가 붉게
@@ -373,7 +432,16 @@
     if (L.sfx && L.sfx.tick) L.sfx.tick(Math.min(9, chain - 1));
     L.fx.shake(2 + Math.min(chain, 12) * 0.7);
     var span = rushSpan(ch.notes, n.id);
-    if (n.id === span[1] && chain >= 3) { // 러시 마무리
+    if (n.id === span[1] && isStar(n) && chain >= 5) { // 별 다섯 변을 한 번도 안 놓치고 완성
+      stars.push({ t: now() });
+      L.fx.hitstop(110);
+      L.fx.shake(12);
+      L.fx.flash(0.9);
+      thump(1, 0.7);
+      if (L.sfx && L.sfx.whoosh) L.sfx.whoosh(1);
+      [0, 1, 2, 3, 4].forEach(function (k) { setTimeout(function () { if (L.sfx && L.sfx.tick) L.sfx.tick(5 + k); }, 60 * k); }); // 반짝반짝 올라가는 소리
+      buzz([20, 25, 20, 25, 50]);
+    } else if (n.id === span[1] && chain >= 3) { // 러시 마무리
       var hot = chain >= 10;
       slashes.push({ t: now(), n: chain, hot: hot });
       L.fx.hitstop(90);

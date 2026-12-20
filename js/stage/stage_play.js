@@ -22,7 +22,7 @@
     $("song-meta").textContent = song.bpm + " BPM · 약 " + minutes + "분" +
       (rec ? " · 최고 " + rec.bestRank + " (" + rec.bestAcc + "%) · " + rec.plays + "회" : " · 첫 플레이!");
   }
-  if ($("hud-song")) $("hud-song").textContent = "♪ " + song.title;
+  if ($("hud-song")) $("hud-song").textContent = "♪ " + song.title + (S.DIFF_NAME ? " · " + S.DIFF_NAME[S.DIFF] : "");
   document.title = song.title + " — 이단 강시 사무소";
 
   if (fromVillage && $("song-meta")) {

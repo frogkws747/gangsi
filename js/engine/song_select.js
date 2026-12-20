@@ -29,8 +29,18 @@
     sec = Math.round(sec || 0);
     return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
   }
+  // 난이도: EASY · NORMAL · HARD · EXPERT (마지막으로 고른 것을 기억, play.html?diff= 로 넘김)
+  var DIFFS = [["easy", "EASY"], ["normal", "NORMAL"], ["hard", "HARD"], ["expert", "EXPERT"]];
+  var diff = "normal";
+  try { diff = window.localStorage.getItem("gangsi.diff") || "normal"; } catch (err) {}
+  function setDiff(d) {
+    diff = d;
+    try { window.localStorage.setItem("gangsi.diff", d); } catch (err) {}
+    if (songs[cur]) showInfo(songs[cur], cur);
+  }
   function stars(s) {
     var n = s.level || (s.bpm <= 90 ? 2 : s.bpm <= 125 ? 3 : 4);
+    n = Math.max(1, Math.min(5, n + ({ easy: -1, hard: 1, expert: 2 }[diff] || 0)));
     return "★★★★★".slice(0, n) + "<i>" + "★★★★★".slice(n) + "</i>";
   }
   function record(id) {
@@ -70,6 +80,8 @@
       nudge(e.deltaY > 0 ? 1 : -1);
     }, { passive: false });
     info.addEventListener("click", function (e) {
+      var dbtn = e.target.closest(".ss-diff");
+      if (dbtn) { setDiff(dbtn.getAttribute("data-diff")); return; }
       if (e.target.closest(".ss-play") && songs[cur]) play(songs[cur].id);
     });
     window.addEventListener("keydown", function (e) {
@@ -166,7 +178,7 @@
 
   /* ---------- 돌리기 (손가락 · 관성 · 딱 멈춤) ---------- */
   function onDown(e) {
-    if (e.target.closest(".ss-top") || e.target.closest(".ss-play")) return;
+    if (e.target.closest(".ss-top") || e.target.closest(".ss-play") || e.target.closest(".ss-diffs")) return;
     drag = { id: e.pointerId, y0: e.clientY, x0: e.clientX, p0: pos, t: performance.now(), v: 0, moved: false, slot: e.target.closest(".ss-slot") };
     vel = 0;
     cancelAnimationFrame(raf);
@@ -249,12 +261,15 @@
       '<div class="ss-stats">' +
       "<span><small>BPM</small>" + esc(s.bpm) + "</span>" +
       "<span><small>길이</small>" + mmss(s.endSec) + "</span>" +
-      '<span><small>난이도</small><em class="ss-stars">' + stars(s) + "</em></span>" +
+      '<span><small>난이도</small><em class="ss-stars ' + diff + '">' + stars(s) + "</em></span>" +
       "<span><small>최고 기록</small>" + (r ? '<b class="rank-' + esc(r.bestRank) + '">' + esc(r.bestRank) + "</b>" +
         (r.fullCombo ? " FC" : "") : "-") + "</span>" +
       "</div>" +
       '<p class="ss-phases">' + phases.map(function (n, k) { return "<span>" + (k + 1) + ". " + esc(n) + "</span>"; }).join("") + "</p>" +
       (r ? '<p class="ss-played">' + esc(r.plays) + "번 플레이 · 최고 정확도 " + Math.round((r.bestAcc || 0) * (r.bestAcc > 1 ? 1 : 100)) + "%</p>" : "") +
+      '<div class="ss-diffs">' + DIFFS.map(function (d) {
+        return '<button type="button" class="ss-diff ' + d[0] + (d[0] === diff ? " on" : "") + '" data-diff="' + d[0] + '">' + d[1] + "</button>";
+      }).join("") + "</div>" +
       '<button type="button" class="ss-play">▶ 플레이</button>' +
       "</div>";
     // 배경: 곡 그림 두 장을 번갈아 겹치며 바꿈
@@ -326,7 +341,7 @@
   function play(id) {
     stopPreview();
     root.classList.add("go");
-    window.setTimeout(function () { window.location.href = "./play.html?song=" + encodeURIComponent(id); }, 500);
+    window.setTimeout(function () { window.location.href = "./play.html?song=" + encodeURIComponent(id) + "&diff=" + diff; }, 500);
   }
 
   function open(startId) {
