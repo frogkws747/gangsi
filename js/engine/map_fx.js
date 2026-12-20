@@ -60,6 +60,14 @@
   ];
   // 폭포(물 칸 말고 따로)
   var FALLS = [{ x: 1300, y: 130, w: 110, h: 360 }];
+  var VILLAGE_MAP = map, VILLAGE_LIGHTS = LIGHTS, VILLAGE_FALLS = FALLS;
+  // 지금 서 있는 지도에 맞춰 물칸·불빛·폭포를 바꾼다(산 필드는 지도 데이터의 lights·falls)
+  function useMap(id) {
+    var md = (M.data && M.data.maps && M.data.maps[id]) || VILLAGE_MAP;
+    map = md;
+    LIGHTS = md === VILLAGE_MAP ? VILLAGE_LIGHTS : (md.lights || []);
+    FALLS = md === VILLAGE_MAP ? VILLAGE_FALLS : (md.falls || []);
+  }
 
   // ---------- 그리기 준비 ----------
   function hash(n) {
@@ -344,6 +352,7 @@
     var info = R.getInfo();
     if (!info.baseLoaded && !info.baseFail) return;
     t += dt;
+    if (info.mapId && (!map || map.id !== info.mapId)) useMap(info.mapId);
     clock = (clock + dt) % CYCLE;
     var p = fixed != null ? fixed : clock / CYCLE;
     var s = sky(p);

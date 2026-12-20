@@ -80,11 +80,20 @@
     ready = true;
   }
 
-  var img = new Image();
-  img.onload = function () {
-    try { build(img); } catch (e) { ready = false; }
-  };
-  img.src = SRC;
+  // 지도를 바꾸면(map_travel) 그 지도의 깊이맵을 다시 읽는다
+  var loadId = 0;
+  function load(src) {
+    var id = ++loadId, img = new Image();
+    ready = false;
+    lastKey = "";
+    lastMaskKey = "";
+    img.onload = function () {
+      if (id !== loadId) return; // 그새 또 지도를 바꿨으면 버린다
+      try { build(img); } catch (e) { ready = false; }
+    };
+    img.src = src || SRC;
+  }
+  load(SRC);
 
   function lowAt(mx, my) {
     var x = Math.max(0, Math.min(DW - 1, Math.round(mx * SC)));
@@ -277,6 +286,7 @@
     },
     dofMask: dofMask,
     depthAt: function (mx, my) { return ready ? lowAt(mx, my) : -1; },
-    getFocus: function () { return focus; }
+    getFocus: function () { return focus; },
+    load: load
   };
 })();

@@ -114,7 +114,9 @@
           3
         ]
       ],
-      "target": "mountain_01"
+      "target": "mountain_01",
+      "to": "mountainMid",
+      "arrive": [9, 30, "up"]
     },
     {
       "id": "moshanOffice",

@@ -94,10 +94,7 @@
       facing: st.facing || "right", step: null, hop: 0 };
     rival = { col: rv.col, row: rv.row, px: tileX(rv.col), py: tileY(rv.row),
       facing: rv.facing || "left", cleared: false, alert: false, armed: true };
-    npcs = (map.npcs || []).map(function (n) {
-      return { id: n.id, name: n.name, role: n.role, col: n.col, row: n.row,
-        px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false, sprite: n.sprite, line: n.line, h: n.h };
-    });
+    npcs = (map.npcs || []).map(mkNpc);
     trail = [{ col: player.col, row: player.row }];
     secretFound = false;
     secretTimer = 0;
@@ -108,6 +105,18 @@
     closeDialog();
     hideToast();
     if (el.secret) el.secret.classList.add("hidden");
+  }
+  function mkNpc(n) { return { id: n.id, name: n.name, role: n.role, col: n.col, row: n.row, px: tileX(n.col), py: tileY(n.row), facing: n.facing || "down", near: false, sprite: n.sprite, line: n.line, h: n.h }; }
+  // 다른 지도로 건너가기(map_travel 이 부른다): 지도마다 라이벌·NPC 상태를 기억해 두고 김이단·강시를 도착 칸에 세운다
+  var saved = {};
+  function travel(next, c, r, face) {
+    saved[map.id] = { rival: rival, npcs: npcs, secret: secretFound };
+    var sv = saved[next.id] || {}, fr = r + (face === "down" ? -1 : 1);
+    map = next; rival = sv.rival || null; secretFound = !!sv.secret; npcs = sv.npcs || (map.npcs || []).map(mkNpc);
+    baseImg = overlayImg = null; baseFail = overlayFail = false; guide = null; keyDir = null;
+    player.col = c; player.row = r; player.px = tileX(c); player.py = tileY(r); player.step = null; player.path = []; player.facing = face || "up";
+    if (!walkable(c, fr)) fr = r; if (follower) { follower.col = c; follower.row = fr; follower.px = tileX(c); follower.py = tileY(fr); follower.step = null; follower.facing = player.facing; }
+    trail = [{ col: c, row: fr }, { col: c, row: r }]; setCamImmediate(); loadLayers(); showToast(map.enterLine || map.name);
   }
   function setCamImmediate() {
     cam.x = clamp(player.px - W / 2, 0, Math.max(0, map.width - W));
@@ -179,7 +188,8 @@
     if (trail.length > 40) trail.shift();
     guide = null;
     var portal = portalAt(player.col, player.row);
-    if (portal) showToast(LINES[portal.id] || portal.name);
+    var TR = window.Moshan.engine.mapTravel;
+    if (portal && !(TR && TR.go(portal))) showToast(LINES[portal.id] || portal.name);
     updateNpcNear();
     checkSecret();
     checkRival();
@@ -536,16 +546,8 @@
   }
 
   // ── DOM UI (토스트 · 라이벌 대사창 · 비밀 알림 · DEV 격자) ──
-  function showToast(text) {
-    if (!el.toast) return;
-    el.toast.textContent = text;
-    el.toast.classList.remove("hidden");
-    toastTimer = 3.0;
-  }
-  function hideToast() {
-    if (el.toast) el.toast.classList.add("hidden");
-    toastTimer = 0;
-  }
+  function showToast(text) { if (el.toast) { el.toast.textContent = text; el.toast.classList.remove("hidden"); toastTimer = 3.0; } }
+  function hideToast() { if (el.toast) el.toast.classList.add("hidden"); toastTimer = 0; }
   function dialogOpen() { return !!(el.dialog && !el.dialog.classList.contains("hidden")); }
   function openDialog() {
     if (!el.dialog) return;
@@ -590,10 +592,7 @@
   // ── 입력: 탭(경로 이동) · 드래그(방향 이동) · 키보드 방향키 ──
   function toLogical(canvas, e) {
     var rect = canvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - rect.left) * (W / Math.max(1, rect.width)),
-      y: (e.clientY - rect.top) * (H / Math.max(1, rect.height))
-    };
+    return { x: (e.clientX - rect.left) * (W / Math.max(1, rect.width)), y: (e.clientY - rect.top) * (H / Math.max(1, rect.height)) };
   }
   function bindCanvas() {
     var canvas = doc("game-canvas");
@@ -629,7 +628,7 @@
     var col = Math.floor((cx + lx) / TILE), row = Math.floor((cy + ly) / TILE);
     if (!inMap(col, row)) return;
     var portal = portalAt(col, row);
-    if (portal) { showToast(LINES[portal.id] || portal.name); return; }
+    if (portal && !portal.to) { showToast(LINES[portal.id] || portal.name); return; }
     var npc = npcAt(col, row);
     if (npc) { npc.near = true; showToast(npc.line || LINES[npc.id] || npc.name); return; }
     if (rival && !rival.cleared && rival.col === col && rival.row === row) {
@@ -682,6 +681,7 @@
       drag = null;
     },
     finishRival: finishRival,
+    travel: travel,
     toggleGrid: function () { setGrid(!gridOn); return gridOn; },
     getInfo: function () {
       return {
@@ -689,7 +689,7 @@
         px: player ? Math.round(player.px) : -1, py: player ? Math.round(player.py) : -1,
         facing: player ? player.facing : "", moving: !!(player && player.step),
         follower: follower ? { col: follower.col, row: follower.row, px: Math.round(follower.px) } : null,
-        camX: Math.round(cam.x), camY: Math.round(cam.y),
+        camX: Math.round(cam.x), camY: Math.round(cam.y), mapId: map ? map.id : "",
         baseLoaded: !!baseImg, overlayLoaded: !!overlayImg, baseFail: baseFail, overlayFail: overlayFail,
         gridOn: gridOn, dialogOpen: dialogOpen(),
         rivalAlert: !!(rival && rival.alert), rivalCleared: !!(rival && rival.cleared),
