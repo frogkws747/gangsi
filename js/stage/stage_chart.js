@@ -12,7 +12,11 @@
     id: "gravity_anchor",
     title: "Gravity Anchor",
     artist: "이단 강시 사무소 OST",
-    lpColor: "#ff4f9a", // 음악 저장고 LP판 라벨 색
+    owner: "mimi", // 음악 저장고 LP 라벨 얼굴 (첫 곡 = 미미의 곡)
+    ownerName: "미미",
+    cover: "./assets/stage/neon_bagua.jpg", // 곡 고르기 카드 배경
+    preview: 62, // 곡 고르기 미리듣기 시작(초)
+    lpColor: "#4a6cf0", // 음악 저장고 LP판 라벨 색
     url: "./assets/stage/gravity_anchor.mp3",
     // AI 로 나눈 음원: 드럼+보컬(항상) / 베이스+멜로디(내 연주 = 키음). 못 받으면 url 원곡으로
     stems: { backing: "./assets/stage/ga_backing.mp3", lead: "./assets/stage/ga_lead.mp3" },

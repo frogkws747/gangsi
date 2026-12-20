@@ -19,3 +19,8 @@
 
 /* 메인 화면 배틀 버튼 */
 .btn-battle { display: block; text-align: center; text-decoration: none; background: linear-gradient(180deg, #ff8a5c, #d9453a); color: #fff8ec; box-shadow: 0 5px 0 #8f2a22; }
+
+/* 음악 저장고 LP: 라벨에 곡 주인 강시 얼굴 · 안 해본 곡 NEW */
+.lp-label.face { inset: 20%; background-size: auto 120%; background-position: 50% 15%; background-repeat: no-repeat; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.15); }
+.lp-label.face::after { inset: 47%; }
+.lp-rank.lp-new { font-size: 12px; color: #1b1408; background: #ffd457; border-radius: 999px; padding: 4px 6px; min-width: 0; }

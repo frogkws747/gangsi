@@ -25,6 +25,7 @@
   var TRACKS = [
     { id: "ga", title: "Gravity Anchor", genre: "락", song: "gravity_anchor" },
     { id: "nabi_sunday", title: "Sunday Morning Light", genre: "잔잔한 곡 · 나비", song: "nabi_sunday" },
+    { id: "hwarang_siren", title: "도심의 사이렌", genre: "액션 힙합 · 화랑", song: "hwarang_siren" },
     { id: "mimi_song", title: "미미의 자장가", genre: "자장가", locked: true },
     { id: "wisp_song", title: "도깨비불 메탈", genre: "헤비메탈", locked: true },
     { id: "water_song", title: "물귀신의 노래", genre: "락발라드", locked: true }
@@ -39,12 +40,12 @@
     momo: { name: "모모", tag: "게이머", atk: 4, theme: "ga", kind: "sprite", spr: "momo", icon: "./assets/chars/momo_portrait.webp?v=1" },
     nabi: { name: "나비", tag: "고양이 집사", atk: 3, theme: "nabi_sunday", kind: "sprite", spr: "nabi", icon: "./assets/chars/nabi_portrait.webp?v=1", heal: 1 },
     chacha: { name: "차차", tag: "꼬마 다도인", atk: 3, theme: "water_song", kind: "sprite", spr: "chacha", icon: "./assets/chars/chacha_portrait.webp?v=1", heal: 1 },
-    hwarang: { name: "화랑", tag: "꼬마 검객", atk: 5, theme: "ga", kind: "sprite", spr: "hwarang", icon: "./assets/chars/hwarang_portrait.webp?v=1" },
+    hwarang: { name: "화랑", tag: "꼬마 검객", atk: 5, theme: "hwarang_siren", kind: "sprite", spr: "hwarang", icon: "./assets/chars/hwarang_portrait.webp?v=1" },
     dal: { name: "달", tag: "달토끼", atk: 3, theme: "nabi_sunday", kind: "sprite", spr: "dal", icon: "./assets/chars/dal_portrait.webp?v=1", heal: 1 },
     gong: { name: "공", tag: "징 치는 아이", atk: 4, theme: "wisp_song", kind: "sprite", spr: "gong", icon: "./assets/chars/gong_portrait.webp?v=1" },
-    riri: { name: "리리", tag: "그래피티", atk: 4, theme: "wisp_song", kind: "sprite", spr: "riri", icon: "./assets/chars/riri_portrait.webp?v=1" },
+    riri: { name: "리리", tag: "그래피티", atk: 4, theme: "hwarang_siren", kind: "sprite", spr: "riri", icon: "./assets/chars/riri_portrait.webp?v=1" },
     bong: { name: "봉", tag: "비트박서", atk: 4, theme: "ga", kind: "sprite", spr: "bong", icon: "./assets/chars/bong_portrait.webp?v=1" },
-    sora: { name: "소라", tag: "스케이터", atk: 4, theme: "water_song", kind: "sprite", spr: "sora", icon: "./assets/chars/sora_portrait.webp?v=1" },
+    sora: { name: "소라", tag: "스케이터", atk: 4, theme: "hwarang_siren", kind: "sprite", spr: "sora", icon: "./assets/chars/sora_portrait.webp?v=1" },
     pangpang: { name: "팡팡", tag: "비보이", atk: 4, theme: "ga", kind: "sprite", spr: "pangpang", icon: "./assets/chars/pangpang_portrait.webp?v=1" },
     dudu: { name: "두두", tag: "졸린 먹보", atk: 3, theme: "nabi_sunday", kind: "sprite", spr: "dudu", icon: "./assets/chars/dudu_portrait.webp?v=1", heal: 1 },
     kiki: { name: "키키", tag: "DJ", atk: 4, theme: "ga", kind: "sprite", spr: "kiki", icon: "./assets/chars/kiki_portrait.webp?v=1" },
