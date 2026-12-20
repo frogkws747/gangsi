@@ -45,12 +45,19 @@
     ]
   };
 
+  // 다단히트 러시: 짧은 단획 n개가 반 박 긋고 반 박 쉬며 판 여기저기에서 연달아 (from = 몇 번째 자리부터)
+  S.RUSH = function (n, from) {
+    var out = [];
+    for (var i = 0; i < n; i++) out.push([L.DASHES[(i + (from || 0)) % L.DASHES.length], 0.5, 0.5]);
+    return out;
+  };
+
   // [획 id, 획 박자 수, 다음 획까지 쉬는 박]
   S.PATTERNS = {
     p1: [["hline", 2, 2], ["vline", 2, 2], ["curve", 2, 2], ["giyeok", 2, 2]],
     p2: [["giyeok", 2, 2], ["vshape", 2, 2], ["digeut", 2, 2], ["zigzag", 2, 2], ["curve", 2, 2], ["rieul", 3, 1]],
-    p2b: [["stairs", 3, 1], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1], ["vital", 2, 2]],
-    p3: [["vital", 2, 2], ["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2], ["vital", 2, 2], ["rieul", 3, 1], ["giyeok", 1, 1]]
+    p2b: [["stairs", 3, 1], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1]].concat(S.RUSH(6)),
+    p3: S.RUSH(8).concat([["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2]], S.RUSH(6, 4), [["rieul", 3, 1], ["giyeok", 1, 1]])
   };
 
   S.beatSec = function (song) {

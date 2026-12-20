@@ -4,6 +4,7 @@
  *   (먹판 그림은 네 귀퉁이 장식은 그대로, 가운데만 늘리는 9칸 나누기로 그림 → 어떤 크기에도 맞음)
  * - 안내선(붉은 네모 · 금빛 십자 · 점선 대각선 · 가운데 원)은 획 좌표에 맞춰 코드로 그림
  * - 어두운 판이라 붓 획은 주사(붉은 주황), 안내선은 금빛으로 (stage_main.js 가 S.board.ink · guide 를 씀)
+ * - 다단히트: 짧은 단획을 연달아 맞히면 판 아래에 "N HIT!" (많이 맞힐수록 금빛 → 붉게)
  * stage_main.js 바로 전에 불러온다.
  */
 (function () {
@@ -15,6 +16,44 @@
   board.img.src = "./assets/stage/ink_board.webp?v=1";
 
   var PX0 = 60, PY0 = 270, PW = 420, PH = 400, CX = 270, CY = 470; // 획 긋는 칸 (부적판 좌표)
+
+  // 다단히트: 단획(dash_*)을 연달아 맞히면 "N HIT!" 가 쌓임 (S.neon.kick · missHit 를 엿들음)
+  var rush = { n: 0, t: -9, hooked: false };
+  function now() { return performance.now() / 1000; }
+  function hook() {
+    if (rush.hooked || !S.neon || !S.debug) return;
+    rush.hooked = true;
+    var kick = S.neon.kick, miss = S.neon.missHit;
+    S.neon.kick = function () {
+      var ch = S.debug.getChart(), last = null;
+      if (ch) for (var i = ch.notes.length - 1; i >= 0; i--) if (ch.notes[i].state === "hit") { last = ch.notes[i]; break; }
+      if (last && last.strokeId.indexOf("dash") === 0) { rush.n = last.id === rush.id + 1 || rush.n === 0 ? rush.n + 1 : 1; rush.id = last.id; rush.t = now(); }
+      else rush.n = 0;
+      return kick.apply(this, arguments);
+    };
+    S.neon.missHit = function () { rush.n = 0; return miss.apply(this, arguments); };
+  }
+  function drawRush(ctx) {
+    var e = now() - rush.t;
+    if (rush.n < 2 || e > 1.1) return;
+    var pop = 1 + 0.35 * Math.max(0, 1 - e / 0.18), a = Math.min(1, (1.1 - e) / 0.3);
+    var hot = Math.min(1, rush.n / 8);
+    ctx.save();
+    ctx.translate(CX, PY0 + PH + 13);
+    ctx.scale(pop, pop);
+    ctx.globalAlpha = a;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 26px sans-serif";
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "rgba(20,8,6,0.85)";
+    ctx.strokeText(rush.n + " HIT!", 0, 0);
+    ctx.fillStyle = "rgb(255," + Math.round(214 - 120 * hot) + "," + Math.round(90 - 50 * hot) + ")";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 12 + 14 * hot;
+    ctx.fillText(rush.n + " HIT!", 0, 0);
+    ctx.restore();
+  }
 
   // 9칸 나누기: 귀퉁이(c)는 크기 그대로, 변과 가운데는 늘림
   function nine(ctx, im, x, y, w, h, c) {
@@ -62,6 +101,7 @@
     guide: "rgba(240,214,160,",      // 안내선 색 (뒤에 투명도 + ")")
     // 부적판 좌표계에서 그림. o = { lay, offX, offY, scale, dy, w, h }. 그림이 아직 없으면 false → 원래 부적판
     draw: function (ctx, bounce, phase, o) {
+      hook();
       if (!board.ready) return false;
       ctx.save();
       if (o.lay.land) { // 그리는 쪽 반 화면 전체
@@ -79,6 +119,7 @@
       }
       guides(ctx);
       ctx.restore();
+      drawRush(ctx);
       return true;
     }
   };

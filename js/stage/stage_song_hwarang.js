@@ -73,8 +73,8 @@
   // 빠른 곡(1박 0.43초): 2박 획 위주, 절정에서만 1박 획. [획 id, 획 박자 수, 쉬는 박]
   S.PATTERNS.h1 = [["hline", 2, 2], ["vline", 2, 2], ["giyeok", 2, 2], ["vshape", 2, 2]];
   S.PATTERNS.h2 = [["zigzag", 2, 2], ["digeut", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["rieul", 3, 1], ["curve", 2, 2]];
-  S.PATTERNS.h2b = [["stairs", 3, 1], ["vital", 2, 2], ["vshape", 1, 1], ["vline", 1, 1], ["circle", 3, 1]];
-  S.PATTERNS.h3 = [["vital", 2, 2], ["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2], ["rieul", 3, 1], ["giyeok", 1, 1], ["vline", 1, 1]];
+  S.PATTERNS.h2b = [["stairs", 3, 1]].concat(S.RUSH(8), [["vshape", 1, 1], ["vline", 1, 1], ["circle", 3, 1]]);
+  S.PATTERNS.h3 = S.RUSH(8, 2).concat([["zigzag", 2, 2], ["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2], ["rieul", 3, 1], ["giyeok", 1, 1], ["vline", 1, 1]]);
 
   S.SONG_ORDER.push("hwarang_siren");
 

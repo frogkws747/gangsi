@@ -260,6 +260,21 @@
   };
   L.STROKE_ORDER = ["hline", "vline", "curve", "giyeok", "digeut", "rieul", "vshape", "zigzag", "vital", "circle", "stairs"];
 
+  // 단획: 다단히트 러시용 짧은 한 획 (판 여기저기에 하나씩, 실험실 목록에는 안 넣음)
+  function dash(id, arrow, dir, p0, p1) {
+    var diag = dir.length === 2;
+    return polyStroke(id, "단획 " + arrow, "단획 " + arrow, [dir], [p0, p1], diag ? { axes: axes([dir]), axisTol: (38 * Math.PI) / 180 } : null);
+  }
+  L.STROKES.dash_tl = dash("dash_tl", "↘", "DR", [140, 320], [240, 420]);
+  L.STROKES.dash_tr = dash("dash_tr", "↙", "DL", [400, 320], [300, 420]);
+  L.STROKES.dash_bl = dash("dash_bl", "↗", "UR", [140, 620], [240, 520]);
+  L.STROKES.dash_br = dash("dash_br", "↖", "UL", [400, 620], [300, 520]);
+  L.STROKES.dash_ml = dash("dash_ml", "→", "R", [100, 470], [230, 470]);
+  L.STROKES.dash_mr = dash("dash_mr", "←", "L", [440, 470], [310, 470]);
+  L.STROKES.dash_ct = dash("dash_ct", "↓", "D", [270, 300], [270, 420]);
+  L.STROKES.dash_cb = dash("dash_cb", "↑", "U", [270, 640], [270, 520]);
+  L.DASHES = ["dash_tl", "dash_br", "dash_tr", "dash_bl", "dash_ml", "dash_mr", "dash_ct", "dash_cb"];
+
   L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓", UR: "↗", DR: "↘", DL: "↙", UL: "↖" };
 
   L.gateRadius = function (gate) {
