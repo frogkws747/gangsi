@@ -3,6 +3,7 @@
  * - 그림 여러 장을 곡 시간표대로 바꿈 (잔잔한 곡: 천천히 겹쳐 / 신나는 곡: 컷 전환 번쩍)
  * - 장면 종류
  *     그림 한 장: { src, from, focus, focusY, pan:[가로 시작,끝], panY:[세로 시작,끝] } → 장면 동안 카메라가 천천히 훑음
+ *     포스터 펼침: { poster:{bg, atlas, logo, parts, popFrom, popTo, logoAt}, from } → stage_poster.js 가 그림
  *     만화 컷:   { comic:[{src, pan}], from, step } → 컷이 한 장씩 미끄러져 들어와 만화 한 쪽이 되고,
  *               다 모이면 컷마다 확대해서 훑음 (컷 바뀔 때 하얗게 번쩍)
  * - 날리는 것(fx): 벚꽃잎 / 햇빛 먼지 / 민들레 씨 / 낙엽 / 눈 / 반딧불(+별똥별) / 부적 종이 / 속도선
@@ -33,7 +34,8 @@
       from: s.from, fx: s.fx || "dust", focus: s.focus == null ? 0.4 : s.focus, focusY: s.focusY == null ? 0.5 : s.focusY,
       pan: s.pan, panY: s.panY, siren: !!s.siren, step: s.step || barSec * 2, panDur: s.panDur || barSec * 4
     };
-    if (s.comic) o.comic = s.comic.map(function (c) { var p = pic(c.src); p.pan = c.pan || [0.3, 0.7]; return p; });
+    if (s.poster) o.poster = s.poster; // 포스터 펼침 (stage_poster.js)
+    else if (s.comic) o.comic = s.comic.map(function (c) { var p = pic(c.src); p.pan = c.pan || [0.3, 0.7]; return p; });
     else o.pic = pic(s.src);
     return o;
   });
@@ -41,7 +43,7 @@
 
   var dancer = pic(SC.dancer || "");
   var parts = [], stars = [], splats = [];
-  var imp = { flash: 0, red: 0, cut: 0 };
+  var imp = { flash: 0, red: 0, cut: 0, shake: 0 };
   var lastT = 0, gust = 0, lastScene = -1;
   var chartRef = null;
 
@@ -118,6 +120,7 @@
   // 장면 하나 그리기. side = 가로 화면 부적판 쪽(어둡게 깔 배경)
   function drawScene(ctx, sc, t, x0, w, h, zoom, alpha, bounce, side) {
     var e = t - sc.from, len = Math.max(0.1, sc.to - sc.from);
+    if (sc.poster) { if (S.posterFx) S.posterFx.draw(ctx, sc, t, x0, w, h, zoom, alpha, bounce, side, song); return; }
     if (sc.comic) {
       var reveal = sc.step * sc.comic.length + sc.step; // 다 모인 뒤 한 박자 더 보여 줌
       if (e < reveal) {
@@ -199,6 +202,7 @@
   S.neon = {
     load: function () {
       scenes.forEach(function (s) {
+        if (s.poster) { if (S.posterFx) S.posterFx.load(s, song); return; }
         (s.comic || [s.pic]).forEach(function (p) { p.img.src = p.src; });
       });
       if (SC.dancer) dancer.img.src = dancer.src;
@@ -235,6 +239,7 @@
       imp.flash *= Math.exp(-dt * 5);
       imp.red *= Math.exp(-dt * 4);
       imp.cut *= Math.exp(-dt * 7);
+      imp.shake *= Math.exp(-dt * 6);
       gust *= Math.exp(-dt * 1.6);
       var si = sceneIndexAt(t), sc = scenes[si];
       if (si !== lastScene) { if (lastScene >= 0 && FADE === 0) imp.cut = 1; lastScene = si; }
@@ -242,6 +247,16 @@
       if (sc.comic) {
         var rv = sc.step * (sc.comic.length + 1), q = (t - sc.from - rv) / sc.panDur, q0 = (t - dt - sc.from - rv) / sc.panDur;
         if (q >= 0 && Math.floor(q) !== Math.floor(q0)) imp.cut = 1;
+      }
+      // 포스터 로고가 "쾅": 번쩍 · 흔들림 · 부적 종이가 가운데서 사방으로
+      if (sc.poster && t >= sc.poster.logoAt && t - dt < sc.poster.logoAt && dt > 0) {
+        imp.cut = 1;
+        imp.shake = 1;
+        for (var b = 0; b < 22; b++) {
+          var pp = spawn("paper", true), an = Math.random() * 6.28, sp = 0.5 + Math.random() * 0.9;
+          pp.x = 0.5; pp.y = innerHeight > innerWidth * 1.2 ? 0.3 : 0.5; pp.vx = Math.cos(an) * sp; pp.v = Math.sin(an) * sp * 0.8; pp.s *= 1.3;
+          parts.push(pp);
+        }
       }
       if (sc.fx === "firefly" && Math.random() < dt * 0.35) shoot();
       stars = stars.filter(function (s) { s.life += dt; return s.life < s.max; });
@@ -291,6 +306,7 @@
       ctx.beginPath();
       ctx.rect(x0, 0, w, h);
       ctx.clip();
+      if (imp.shake > 0.02) { var sk = imp.shake * Math.min(w, h) * 0.03; ctx.translate((Math.random() - 0.5) * sk, (Math.random() - 0.5) * sk); }
       if (prev && mix < 1) drawScene(ctx, prev, t, x0, w, h, zoom, 1, bounce, false);
       drawScene(ctx, cur, t, x0, w, h, zoom, prev ? mix : 1, bounce, false);
       ctx.globalAlpha = 1;
@@ -371,7 +387,7 @@
 
       // 쉬는(댄스) 구간: 곡 주인 강시가 박자에 둥실
       var sec = sectionAt(t);
-      if (sec && sec.type === "dance" && dancer.ready) {
+      if (sec && sec.type === "dance" && dancer.ready && !cur.poster) {
         var dk = Math.min(1, (t - sec.t0) / 0.6, (sec.t1 - t) / 0.6);
         if (dk > 0) {
           // 그림 속 인물과 겹치지 않게 오른쪽 아래에서 (조금 작게)
