@@ -12,6 +12,15 @@
   var B = S.battle;
   function $(id) { return document.getElementById(id); }
 
+  // 메인 음악이 실제 곡(나비 곡 등)이면 그 곡으로 싸운다 (stage_main.js 가 곡을 읽기 전에 바꿔 둠)
+  (function () {
+    try {
+      var sv = JSON.parse(window.localStorage.getItem("gangsi_battle_setup_v2") || "null");
+      var tr = sv && sv.main && B.track(sv.main);
+      if (tr && tr.song && S.SONGS[tr.song] && !new URLSearchParams(window.location.search).get("song")) S.SONG = S.SONGS[tr.song];
+    } catch (e) {}
+  })();
+
   S.layout.fieldShare = 0.6; // 가로 화면: 전장 60% · 부적판 40%
   // 배틀에서는 네온 배경 영상 · 댄스 클립을 쓰지 않는다 (전장이 대신)
   S.SONG.backgrounds = [];
@@ -79,6 +88,8 @@
     if (!b || b.disabled) return;
     setup.main = b.dataset.id;
     save();
+    var tr = B.track(setup.main);
+    if (tr.song && tr.song !== S.SONG.id) return window.location.reload(); // 곡이 바뀌면 새로 불러옴
     render();
   });
   // 파티 고르기: 안 고른 동료를 누르면 맨 앞(1번)에 들어가고 맨 뒤 동료가 빠짐. 고른 동료를 누르면 1번으로
@@ -102,6 +113,7 @@
     render();
   });
   render();
+  $("hud-song").textContent = "♪ " + S.SONG.title;
 
   // ---------- 리듬게임 ↔ 전투 연결 ----------
   var aiTimes = [], aiIdx = 0, lastPhase = 0, chartRef = null, aiThink = 0;

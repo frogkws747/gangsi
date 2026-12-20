@@ -5,7 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>이단 강시 사무소 — 부적 리듬 + 모산리 마을</title>
   <link rel="stylesheet" href="./css/style.css?v=11" />
-  <link rel="stylesheet" href="./css/pet.css?v=3" />
+  <link rel="stylesheet" href="./css/pet.css?v=4" />
+  <script>
+    // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
+    (function () {
+      var BUILD = "2026-12-20b";
+      try {
+        fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+          v = (v || "").trim();
+          if (!v || v === BUILD || sessionStorage.getItem("gangsi_vr_" + location.pathname + v)) return;
+          sessionStorage.setItem("gangsi_vr_" + location.pathname + v, "1");
+          var q = new URLSearchParams(location.search);
+          q.set("v", v);
+          location.replace(location.pathname + "?" + q.toString() + location.hash);
+        }).catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -64,6 +80,7 @@
         <div class="action-stack">
           <a id="btn-lab" href="./lab.html" class="btn-village btn-lab">🎯 손맛 연습실 (튜토리얼 · 지연 보정)</a>
           <button id="btn-village" type="button" class="btn-village">🏘️ 모산리 마을 탐험</button>
+          <a id="btn-battle" href="./battle.html" class="btn-village btn-battle">⚔️ 부적 대전 (배틀 시험판 · 강시 크루)</a>
           <div class="toggle-row">
             <button id="btn-mute" type="button" class="btn-ghost">🔊 소리 켜짐</button>
           </div>
@@ -190,6 +207,7 @@
   <script src="./js/engine/feel_bridge.js?v=10" defer></script>
   <script src="./js/app.js?v=9" defer></script>
   <script src="./js/stage/stage_chart.js?v=4" defer></script>
+  <script src="./js/stage/stage_song_nabi.js?v=1" defer></script>
   <script src="./js/stage/stage_records.js?v=3" defer></script>
   <script src="./js/engine/menu_bridge.js?v=4" defer></script>
   <script src="./js/engine/cover_screen.js?v=2" defer></script>

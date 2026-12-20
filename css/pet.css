@@ -16,3 +16,6 @@
 
 /* 라이벌 백도사 얼굴 (마을 대화창) */
 .v-dialog-face { float: right; width: 76px; height: 76px; object-fit: cover; object-position: top; border-radius: 50%; margin: -30px -6px 4px 8px; border: 2px solid rgba(143, 232, 255, 0.7); background: #1b2433; }
+
+/* 메인 화면 배틀 버튼 */
+.btn-battle { display: block; text-align: center; text-decoration: none; background: linear-gradient(180deg, #ff8a5c, #d9453a); color: #fff8ec; box-shadow: 0 5px 0 #8f2a22; }
