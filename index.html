@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>이단 강시 사무소 — 부적 리듬 + 모산리 마을</title>
-  <link rel="stylesheet" href="./css/style.css?v=13" />
+  <link rel="stylesheet" href="./css/style.css?v=14" />
   <link rel="stylesheet" href="./css/pet.css?v=6" />
   <link rel="stylesheet" href="./css/song_select.css?v=8" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-20w";
+      var BUILD = "2026-12-20z";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -201,7 +201,7 @@
   <script src="./js/engine/map_fx.js?v=4" defer></script>
   <script src="./js/engine/map_travel.js?v=1" defer></script>
   <script src="./js/engine/map_time.js?v=1" defer></script>
-  <script src="./js/engine/pet_quest.js?v=5" defer></script>
+  <script src="./js/engine/pet_quest.js?v=8" defer></script>
   <script src="./js/engine/map_hikers.js?v=3" defer></script>
   <!-- v8: 손맛 실험실 모듈 공유(판정·연출·효과음) + 본 게임 연결 다리 -->
   <script src="./js/lab/lab_core.js?v=10" defer></script>
@@ -214,13 +214,13 @@
   <script src="./js/engine/feel_bridge.js?v=10" defer></script>
   <script src="./js/app.js?v=9" defer></script>
   <script src="./js/stage/stage_chart.js?v=10" defer></script>
-  <script src="./js/stage/stage_song_nabi.js?v=6" defer></script>
+  <script src="./js/stage/stage_song_nabi.js?v=7" defer></script>
   <script src="./js/stage/stage_song_hwarang.js?v=8" defer></script>
   <script src="./js/stage/stage_beats.js?v=6" defer></script>
   <script src="./js/stage/stage_hangul.js?v=2" defer></script>
-  <script src="./js/stage/stage_records.js?v=3" defer></script>
-  <script src="./js/engine/song_select.js?v=7" defer></script>
-  <script src="./js/engine/menu_bridge.js?v=6" defer></script>
+  <script src="./js/stage/stage_records.js?v=4" defer></script>
+  <script src="./js/engine/song_select.js?v=8" defer></script>
+  <script src="./js/engine/menu_bridge.js?v=7" defer></script>
   <script src="./js/engine/cover_screen.js?v=2" defer></script>
 </body>
 </html>

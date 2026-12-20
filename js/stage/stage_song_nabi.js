@@ -16,6 +16,7 @@
     artist: "강시 나비의 곡 · 이단 강시 사무소 OST",
     owner: "nabi", // 이 곡의 주인 강시 (배틀 메인곡 시너지 · 음악 저장고 LP 라벨 얼굴)
     ownerName: "나비",
+    needReward: "pet_nabi", // 밤산 정상에서 나비를 동료로 맞으면 열림(pet_quest.js)
     cover: "./assets/stage/nabi_spring.webp?v=1",
     preview: 47,
     lpColor: "#ff9ec4",

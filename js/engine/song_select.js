@@ -96,7 +96,8 @@
 
   function render() {
     var order = S.SONG_ORDER || Object.keys(S.SONGS);
-    songs = order.map(function (id) { return S.SONGS[id]; }).filter(Boolean);
+    var R = window.GangsiLab && window.GangsiLab.rewards;
+    songs = order.map(function (id) { return S.SONGS[id]; }).filter(function (s) { return s && (!R || !R.songOpen || R.songOpen(s.id)); }); // 아직 안 열린 동료 곡은 빼기
     root.querySelector(".ss-count").textContent = songs.length + "곡";
     var n = songs.length;
     K = Math.max(n, Math.ceil(MIN_SLOTS / n) * n);

@@ -3,6 +3,7 @@
  * - 곡 제목을 시작 화면 · HUD 에 표시
  * - 완주하면 음악 저장고(L.records)에 LP판으로 등록
  * - 마을 라이벌전(?from=village)이면 결과 화면에 "마을로 돌아가기" → 승패를 메뉴로 전달
+ * - 펫 퀘스트 정화의 부적(?from=pet&pet=나비)이면 완주 = 정화 완료 → 그 동료의 앨범 보상 + 마을로 돌아가 동료 합류(pet_quest.js)
  */
 (function () {
   var L = window.GangsiLab;
@@ -10,6 +11,8 @@
   var song = S.SONG;
   var params = new URLSearchParams(window.location.search);
   var fromVillage = params.get("from") === "village";
+  var fromPet = params.get("from") === "pet" ? (params.get("pet") || "") : "";
+  var PURIFY_KEY = "gangsi_pet_purify";
   var RIVAL_KEY = "gangsi_rival_return";
   var lastWin = false;
 
@@ -28,6 +31,9 @@
   if (fromVillage && $("song-meta")) {
     $("song-meta").textContent += " · ⚔️ 백도사와 한 판!";
   }
+  if (fromPet && $("song-meta")) {
+    $("song-meta").textContent += " · ✨ 정화의 부적 — 끝까지 그리면 미련이 풀려요";
+  }
 
   S.onFinish = function (res) {
     var r = L.records ? L.records.add(song, res) : null;
@@ -41,6 +47,16 @@
       body.appendChild(note);
     }
     var fresh = L.rewards ? L.rewards.check() : [];
+    if (fromPet && L.rewards && L.rewards.give) {
+      // 완주 = 정화 완료: 그 동료의 앨범을 얻고, 마을로 돌아가면 동료가 된다
+      if (L.rewards.give("pet_" + fromPet)) fresh.push("pet_" + fromPet);
+      try {
+        var pd = JSON.parse(window.localStorage.getItem(PURIFY_KEY) || "null") || { pet: fromPet };
+        pd.cleared = true;
+        pd.rank = res.rank;
+        window.localStorage.setItem(PURIFY_KEY, JSON.stringify(pd));
+      } catch (err) {}
+    }
     fresh.forEach(function (id) {
       var info = L.REWARD_INFO && L.REWARD_INFO[id];
       if (!info || !body) return;
@@ -51,6 +67,11 @@
       body.appendChild(box);
     });
     lastWin = (res.acc || 0) >= 45; // C 등급 이상이면 라이벌전 승리
+    if (fromPet && $("btn-village-back")) {
+      $("btn-village-back").classList.remove("hidden");
+      $("btn-village-back").textContent = "🏘️ 정화 완료 — 마을로 돌아가기";
+      if ($("result-title")) $("result-title").textContent = "✨ 정화 완료!";
+    }
     if (fromVillage && $("btn-village-back")) {
       $("btn-village-back").classList.remove("hidden");
       $("result-title").textContent = lastWin ? "라이벌 격파!" : "라이벌에게 졌다…";
@@ -59,7 +80,7 @@
 
   if ($("btn-village-back")) {
     $("btn-village-back").addEventListener("click", function () {
-      try { window.localStorage.setItem(RIVAL_KEY, lastWin ? "win" : "lose"); } catch (err) {}
+      if (!fromPet) try { window.localStorage.setItem(RIVAL_KEY, lastWin ? "win" : "lose"); } catch (err) {}
       window.location.href = "./index.html?village=1";
     });
   }

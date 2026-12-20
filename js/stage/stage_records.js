@@ -61,10 +61,13 @@
   // ---------- 앨범 · 보상 ----------
   // 곡을 더 만들면 songs 에 곡 id 를 넣는다. 다 깨면 reward 를 받는다.
   L.albums = [
-    { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi", goldReward: "mimi_gold" }
+    { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi", goldReward: "mimi_gold" },
+    // 펫 퀘스트로 동료가 생기면 그 동료의 앨범이 열린다 (pet_quest.js 가 rewards.give("pet_나비") 를 부름)
+    { id: "album_nabi", title: "나비의 앨범", songs: ["nabi_sunday"], needReward: "pet_nabi" }
   ];
   L.REWARD_INFO = {
     mimi: { title: "🎁 첫 앨범 클리어!", name: "아기 강시 미미", desc: "마을에서 펫처럼 졸졸 따라다녀요", img: "./assets/chars/mimi_portrait.webp?v=1" },
+    pet_nabi: { title: "💿 새 앨범 획득!", name: "나비의 앨범", desc: "나비의 곡이 곡 고르기에 열렸어요", img: "./assets/chars/nabi_portrait.webp?v=1" },
     mimi_gold: { title: "🏆 S랭크 달성!", name: "미미 황금 옷", desc: "미미가 반짝이는 황금 옷으로 갈아입어요 (마을 · 배틀)", img: "./assets/chars/mimi_gold_portrait.webp?v=1" }
   };
   var RKEY = "gangsi_rewards_v1";
@@ -81,6 +84,21 @@
   }
   L.rewards = {
     has: function (id) { return !!loadR()[id]; },
+    // 퀘스트 등에서 보상을 바로 준다(이미 있으면 그대로). 새로 받았으면 true
+    give: function (id) {
+      var got = loadR();
+      if (got[id]) return false;
+      got[id] = { at: Date.now() };
+      try { window.localStorage.setItem(RKEY, JSON.stringify(got)); } catch (err) {}
+      return true;
+    },
+    // 이 곡이 열렸나: 곡에 needReward 가 있으면 그 보상(동료)을 얻어야 열림. 주소 ?allsongs=1 이면 시험용 전곡
+    songOpen: function (songId) {
+      var s = L.stage && L.stage.SONGS && L.stage.SONGS[songId];
+      if (!s || !s.needReward) return true;
+      if (/[?&]allsongs=1\b/.test(window.location.search)) return true;
+      return L.rewards.has(s.needReward);
+    },
     albumCleared: function (albumId) {
       for (var i = 0; i < L.albums.length; i++) if (L.albums[i].id === albumId) return albumCleared(L.albums[i]);
       return false;

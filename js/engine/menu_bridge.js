@@ -19,8 +19,11 @@
     });
   }
 
+  function openOrder() { // 아직 안 열린 동료 곡(needReward)은 빼고
+    return (S.SONG_ORDER || Object.keys(S.SONGS)).filter(function (id) { return !L.rewards || !L.rewards.songOpen || L.rewards.songOpen(id); });
+  }
   function nextSong() {
-    var order = S.SONG_ORDER || Object.keys(S.SONGS);
+    var order = openOrder();
     for (var i = 0; i < order.length; i++) {
       if (!L.records.has(order[i])) return { song: S.SONGS[order[i]], fresh: true };
     }
@@ -56,7 +59,7 @@
       // 곡 순서(앨범 순서)대로, 안 해본 곡은 NEW 판으로
       var rec = {};
       list.forEach(function (r) { rec[r.id] = r; });
-      list = (S.SONG_ORDER || Object.keys(S.SONGS)).map(function (id) {
+      list = openOrder().map(function (id) {
         var s = S.SONGS[id];
         return rec[id] || { id: id, title: s.title, bpm: s.bpm, lpColor: s.lpColor || "#ffd457", plays: 0, fresh: true };
       });
@@ -130,6 +133,8 @@
   renderPlay();
   renderShelf();
   renderPet();
+  // 마을에서 동료 앨범을 얻었을 때(pet_quest.js) 목록 새로고침
+  window.Moshan.engine.refreshMenu = function () { renderPlay(); renderShelf(); renderPet(); };
   // 다른 탭/뒤로가기로 돌아왔을 때 목록 새로고침
   window.addEventListener("pageshow", function () {
     renderPlay();
