@@ -19,7 +19,7 @@
   var POOL = {
     1: ["hline", "vline", "vshape"],
     2: ["hline", "vline", "curve", "giyeok", "vshape", "digeut"],
-    3: ["circle", "stairs"]
+    3: ["circle"] // 계단은 뺌
   };
   // 페이즈별 성격: 러시 최대 길이 · 러시 나올 확률 · 쓸 수 있는 획 길이 · 획 뒤 쉼(박)
   var PH = {
@@ -94,17 +94,21 @@
       if (ahead <= quiet) { cur = snap(cur + 1); continue; }
       // 센 소리가 몰려 있으면 단획 러시 — 단획은 센 박 위에, 간격 1박 또는 1.5박(엇박)
       if (!cool && hits >= 2 && rng() < P.pRush) {
-        // 별 그리기: 다섯 변을 1박씩, 변 사이 반 박(센 박이면 1박) → 이어 그으면 ☆ 완성
-        if (L.STAR && cur + 9 <= b1 && rng() < (P.pStar || 0.3)) {
-          var star = L.STAR(Math.floor(rng() * 5), rng() < 0.5 ? 1 : -1);
-          for (var e = 0; e < 5; e++) {
-            out.push({ id: star[e], beat: cur, beats: 1 });
-            cur += lv(cur + 2) > lv(cur + 1.5) + 1 ? 2 : 1.5;
+        // 그림 그리기: 단획을 이어 그어 별 ☆ · 십자가 ✝ · 만자 卍 · X자 ✕ 완성 (lab_core.js L.FIGURES)
+        if (L.FIGURES && rng() < (P.pStar || 0.3)) {
+          var names = Object.keys(L.FIGURES), fig = L.FIGURES[names[Math.floor(rng() * names.length)]](rng), total = 0;
+          fig.forEach(function (f) { total += f[1] + f[2]; });
+          if (cur + total + 1 <= b1) {
+            for (var e = 0; e < fig.length; e++) {
+              out.push({ id: fig[e][0], beat: cur, beats: fig[e][1] });
+              var nx = cur + fig[e][1] + fig[e][2];
+              cur = lv(nx + 0.5) > lv(nx) + 1 && e < fig.length - 1 ? nx + 0.5 : nx; // 더 센 박이 바로 뒤면 그쪽에
+            }
+            last = "";
+            cool = true;
+            cur = snap(cur + 0.5);
+            continue;
           }
-          last = "";
-          cool = true;
-          cur = snap(cur + 0.5);
-          continue;
         }
         var shape = SHAPES[Math.floor(rng() * SHAPES.length)];
         var order = ORDER[shape] || L.DASHES, k = Math.floor(rng() * order.length), n = 0;

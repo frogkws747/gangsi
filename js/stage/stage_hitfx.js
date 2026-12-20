@@ -17,7 +17,8 @@
 
   function now() { return performance.now() / 1000; }
   function isDash(n) { return n && n.strokeId.indexOf("dash") === 0; }
-  function isStar(n) { return n && n.strokeId.indexOf("dash_s") === 0; }
+  function figOf(n) { var st = n && L.STROKES[n.strokeId]; return st && st.shape ? st.shape : ""; } // 별·십자가·만자·X 그림 획이면 그 이름
+  function isStar(n) { return !!figOf(n); }
   function beatOf(n) { return (n.t1 - n.t0) / n.beats; }
 
   // ---------- 경로 도우미 ----------
@@ -52,10 +53,15 @@
     return null;
   }
   // i 번째 노트가 들어 있는 러시의 [처음, 끝] 번호 (단획이 1.5박 이하 간격으로 이어진 묶음)
+  // 그림 획은 같은 그림끼리만 한 묶음 (사이가 1.5박까지 벌어져도)
+  function joined(p, q) {
+    if (!isDash(p) || !isDash(q) || figOf(p) !== figOf(q)) return false;
+    return q.startBeat - p.endBeat <= (figOf(p) ? 1.51 : 1.01);
+  }
   function rushSpan(notes, i) {
     var a = i, b = i;
-    while (a > 0 && isDash(notes[a - 1]) && notes[a].startBeat - notes[a - 1].endBeat <= 1.01) a--;
-    while (b < notes.length - 1 && isDash(notes[b + 1]) && notes[b + 1].startBeat - notes[b].endBeat <= 1.01) b++;
+    while (a > 0 && joined(notes[a - 1], notes[a])) a--;
+    while (b < notes.length - 1 && joined(notes[b], notes[b + 1])) b++;
     return [a, b];
   }
 
@@ -139,7 +145,7 @@
         ctx.restore();
       }
     }
-    // 별 그리는 중: 이미 그은 변은 금빛으로 남아 별이 점점 완성됨
+    // 그림 그리는 중: 이미 그은 획은 금빛으로 남아 그림이 점점 완성됨
     if (span && isStar(n)) {
       ctx.save();
       ctx.lineCap = "round";
@@ -307,15 +313,16 @@
     ctx.restore();
     return true;
   }
-  // 별 완성: 큰 금빛 별이 번쩍 → 커지며 돌고 사라짐 + "☆ 별 완성!"
+  // 그림 완성: 그은 그림 전체가 하얗게 번쩍 → 금빛으로 커지며 돌고 사라짐 + "☆ 별 완성!" 같은 글씨
   var stars = [];
-  function starPts(r, rot) {
-    var P = [];
-    for (var k = 0; k <= 5; k++) {
-      var a = -Math.PI / 2 + rot + ((k * 2) % 5) * (2 * Math.PI / 5);
-      P.push({ x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) });
-    }
-    return P;
+  function drawFig(ctx, s, tn, scale, rot) {
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+    ctx.translate(-CX, -CY);
+    for (var i = 0; i < s.paths.length; i++) { trace(ctx, s.paths[i]); ctx.stroke(); }
+    ctx.restore();
   }
   function drawStar(ctx, s, tn) {
     var e = tn - s.t;
@@ -329,12 +336,10 @@
     ctx.shadowBlur = 36;
     ctx.strokeStyle = F <= 2 ? "rgba(255,255,255,1)" : "rgba(" + GOLD + "," + fade.toFixed(2) + ")";
     ctx.lineWidth = (F <= 2 ? 22 : 14) * (0.4 + fade);
-    trace(ctx, starPts(190, 0)); // 그은 자리에 별이 번쩍
-    ctx.stroke();
+    drawFig(ctx, s, tn, 1, 0); // 그은 자리에서 번쩍
     ctx.lineWidth = 5 * fade + 1;
     ctx.strokeStyle = "rgba(255,240,190," + (0.8 * fade).toFixed(2) + ")";
-    trace(ctx, starPts(190 + 260 * k, k * 1.2)); // 커지며 도는 별
-    ctx.stroke();
+    drawFig(ctx, s, tn, 1 + 1.3 * k, s.spin * k); // 커지며 도는 그림
     if (F <= 1) { ctx.fillStyle = "rgba(255,250,220,0.9)"; star(ctx, CX, CY, 120, [1, 1, 1, 1, 1], -Math.PI / 2, 0.38); ctx.fill(); }
     ctx.globalCompositeOperation = "source-over";
     ctx.shadowBlur = 0;
@@ -344,12 +349,12 @@
     ctx.scale(pop, pop);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "900 46px sans-serif";
+    ctx.font = "900 40px sans-serif";
     ctx.lineWidth = 9;
     ctx.strokeStyle = "#1a0b04";
-    ctx.strokeText("☆ 별 완성!", 0, 0);
+    ctx.strokeText(s.label, 0, 0);
     ctx.fillStyle = "rgb(" + GOLD + ")";
-    ctx.fillText("☆ 별 완성!", 0, 0);
+    ctx.fillText(s.label, 0, 0);
     ctx.restore();
     return true;
   }
@@ -432,8 +437,10 @@
     if (L.sfx && L.sfx.tick) L.sfx.tick(Math.min(9, chain - 1));
     L.fx.shake(2 + Math.min(chain, 12) * 0.7);
     var span = rushSpan(ch.notes, n.id);
-    if (n.id === span[1] && isStar(n) && chain >= 5) { // 별 다섯 변을 한 번도 안 놓치고 완성
-      stars.push({ t: now() });
+    if (n.id === span[1] && isStar(n) && chain >= span[1] - span[0] + 1) { // 그림 획을 한 번도 안 놓치고 완성
+      var fig = figOf(n), paths = [];
+      for (var q = span[0]; q <= span[1]; q++) paths.push(L.STROKES[ch.notes[q].strokeId].path);
+      stars.push({ t: now(), paths: paths, label: (L.FIGURE_NAME && L.FIGURE_NAME[fig]) || "완성!", spin: fig === "star" ? 1.2 : fig === "manja" ? 1.6 : 0.6 });
       L.fx.hitstop(110);
       L.fx.shake(12);
       L.fx.flash(0.9);

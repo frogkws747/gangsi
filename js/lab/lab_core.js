@@ -275,6 +275,14 @@
   L.STROKES.dash_cb = dash("dash_cb", "↑", "U", [270, 640], [270, 520]);
   L.DASHES = ["dash_tl", "dash_br", "dash_tr", "dash_bl", "dash_ml", "dash_mr", "dash_ct", "dash_cb"];
 
+  // 그림 단획: 단획 여러 개를 이어 그어 그림 하나(별·십자가·만자·X)를 완성. shape = 어느 그림의 획인지
+  function figStroke(id, label, shape, p0, p1) {
+    var mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+    var st = polyStroke(id, label, label, ["S"], [p0, mid, p1],
+      { innerKind: "mid", axes: [{ d: "S", a: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) }], axisTol: (30 * Math.PI) / 180 });
+    st.shape = shape;
+    return st;
+  }
   // 별 단획: 다섯 꼭짓점 별(☆)의 한 변씩. 꼭짓점 i → i±2 로 다섯 번 이어 그으면 별 하나 (dash_s{i}{j})
   var SV = [];
   for (var sv = 0; sv < 5; sv++) {
@@ -285,8 +293,7 @@
     [2, 3].forEach(function (step) {
       var sj = (si + step) % 5, p0 = SV[si], p1 = SV[sj];
       var mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
-      L.STROKES["dash_s" + si + sj] = polyStroke("dash_s" + si + sj, "별 획 ☆", "별 ☆", ["S"], [p0, mid, p1],
-        { innerKind: "mid", axes: [{ d: "S", a: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) }], axisTol: (30 * Math.PI) / 180 });
+      L.STROKES["dash_s" + si + sj] = figStroke("dash_s" + si + sj, "별 획 ☆", "star", p0, p1);
     });
   }
   // 별 하나 = 획 id 5개 (start = 시작 꼭짓점, dir = 1 시계 / -1 반시계)
@@ -299,6 +306,39 @@
     }
     return out;
   };
+
+  // 십자가 ✝: 세로 긴 획(위→아래) + 가로 중간 획(왼→오른), 가로는 위쪽 1/3 높이
+  L.STROKES.dash_k_v = figStroke("dash_k_v", "십자가 ✝", "cross", [270, 285], [270, 655]);
+  L.STROKES.dash_k_h = figStroke("dash_k_h", "십자가 ✝", "cross", [125, 405], [415, 405]);
+  // 만자 卍: 가운데서 뻗었다가 끝에서 꺾는 ㄴ자 한 획(선 2개)씩 네 팔 (위→왼, 오른→위, 아래→오른, 왼→아래)
+  [["u", "U", "L", [270, 320], [150, 320]], ["r", "R", "U", [420, 470], [420, 350]], ["d", "D", "R", [270, 620], [390, 620]], ["l", "L", "D", [120, 470], [120, 590]]].forEach(function (a) {
+    var st = polyStroke("dash_w_" + a[0], "만자 卍", "만자 卍", [a[1], a[2]], [[270, 470], a[3], a[4]]);
+    st.shape = "manja";
+    L.STROKES["dash_w_" + a[0]] = st;
+  });
+  // X자 ✕: 판을 가로지르는 대각선 긴 획 두 개 (왼위→오른아래, 오른위→왼아래)
+  L.STROKES.dash_x_1 = figStroke("dash_x_1", "X자 ✕", "xmark", [100, 300], [440, 640]);
+  L.STROKES.dash_x_2 = figStroke("dash_x_2", "X자 ✕", "xmark", [440, 300], [100, 640]);
+
+  // 그림 하나 = [[획 id, 박, 다음 획까지 쉼], ...]. rnd = 0~1 난수 함수 (시작 자리·방향을 섞음)
+  L.FIGURES = {
+    star: function (rnd) {
+      return L.STAR(Math.floor(rnd() * 5), rnd() < 0.5 ? 1 : -1).map(function (id) { return [id, 1, 0.5]; });
+    },
+    cross: function () {
+      return [["dash_k_v", 1, 1], ["dash_k_h", 1, 1]];
+    },
+    manja: function (rnd) {
+      var arms = ["u", "r", "d", "l"], k0 = Math.floor(rnd() * 4), out = [];
+      for (var k = 0; k < 4; k++) out.push(["dash_w_" + arms[(k0 + k) % 4], 1, 1]); // 매번 가운데로 돌아가야 해서 1박 쉼
+      return out;
+    },
+    xmark: function (rnd) {
+      var a = ["dash_x_1", 1, 1], b = ["dash_x_2", 1, 1];
+      return rnd() < 0.5 ? [a, b] : [b, a];
+    }
+  };
+  L.FIGURE_NAME = { star: "☆ 별 완성!", cross: "✝ 십자가 완성!", manja: "卍 만자 완성!", xmark: "✕ X자 완성!" };
 
   L.DIR_ARROW = { R: "→", L: "←", U: "↑", D: "↓", UR: "↗", DR: "↘", DL: "↙", UL: "↖" };
 

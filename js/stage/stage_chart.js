@@ -68,7 +68,7 @@
   S.PATTERNS = {
     p1: [["hline", 2, 2], ["vline", 2, 2], ["curve", 2, 2], ["giyeok", 2, 2]],
     p2: [["giyeok", 2, 2], ["vshape", 2, 2], ["digeut", 2, 2]].concat(S.RUSH(4, 0, "cross"), [["curve", 2, 2]], S.RUSH(3, 0, "plus", "triple")),
-    p2b: [["stairs", 3, 1], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1]].concat(S.RUSH(6)),
+    p2b: [["curve", 2, 2], ["circle", 3, 1], ["vshape", 1, 1], ["hline", 1, 1]].concat(S.RUSH(6)),
     p3: S.RUSH(8).concat(S.RUSH(4, 0, "ring"), [["vshape", 1, 1], ["hline", 1, 1], ["digeut", 2, 2]], S.RUSH(6, 4), S.RUSH(4, 0, "cross", "pair"), [["giyeok", 1, 1]])
   };
 
