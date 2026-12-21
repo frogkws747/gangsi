@@ -277,9 +277,11 @@
       ["군중제어", B.me.stats.cc + "번"],
       ["💿 느낌", used]
     ];
-    var face = SP ? SP.img(freed || petGot ? "full" : "portrait") : "";
-    $("result-hero").innerHTML = (face ? '<img class="rs-face' + (freed || petGot ? " big" : "") + '" src="' + face + '" alt="">' : "") +
-      '<div class="rs-res ' + res + '">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + '</div><div class="rs-how">' + how + "</div>";
+    // 위: (정화·펫이면 전신 그림) + 금테 현판(동그라미 안 얼굴 · WIN · 한 줄)
+    var big = SP && (freed || petGot) ? '<img class="rs-face big" src="' + SP.img("full") + '" alt="">' : "";
+    $("result-hero").innerHTML = big + '<div class="rs-plaque ' + res + '">' +
+      (SP ? '<img class="rs-pface" src="' + SP.img("portrait") + '" alt="">' : "") +
+      '<div class="rs-res">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + '</div><div class="rs-how">' + how + "</div></div>";
     var html = gifts.length ? '<div class="rs-gifts">' + gifts.map(function (g) {
       return '<span class="rs-chip ' + g[0] + '">' + g[1] + "</span>";
     }).join("") + "</div>" : "";
