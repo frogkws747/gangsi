@@ -29,6 +29,12 @@
     var list = [{ id: "mimi", sprite: skin(), name: "미미", h: 70 }];
     var Q = M.engine.petQuest;
     if (Q) list = list.concat(Q.owned());
+    // 배틀에서 정화한 원귀: 가장 최근 2마리가 펫으로 따라온다 (js/data/spirits.js)
+    var G = window.GangsiSpirits;
+    if (G && M.engine.addSpriteSet) G.won().slice(-2).forEach(function (id) {
+      M.engine.addSpriteSet("ev_" + id, "ev_" + id + "_", ["front", "back", "left", "right", "action"]);
+      list.push({ id: "ev_" + id, sprite: "ev_" + id, name: G.byId(id).name, h: 80 });
+    });
     return list;
   }
   function sync(lead) {

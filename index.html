@@ -10,7 +10,7 @@
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21i";
+      var BUILD = "2026-12-21j";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -193,10 +193,11 @@
   <script src="./js/engine/audio.js?v=8" defer></script>
   <script src="./js/engine/input.js?v=8" defer></script>
   <script src="./js/engine/talisman_renderer.js?v=8" defer></script>
-  <script src="./js/engine/kim_sprites.js?v=7" defer></script>
+  <script src="./js/engine/kim_sprites.js?v=8" defer></script>
   <script src="./js/engine/stage_renderer.js?v=10" defer></script>
   <script src="./js/engine/map_renderer.js?v=15" defer></script>
-  <script src="./js/engine/mimi_pet.js?v=5" defer></script>
+  <script src="./js/data/spirits.js?v=1" defer></script>
+  <script src="./js/engine/mimi_pet.js?v=6" defer></script>
   <script src="./js/engine/map_depth.js?v=2" defer></script>
   <script src="./js/engine/map_fx.js?v=4" defer></script>
   <script src="./js/engine/map_travel.js?v=1" defer></script>

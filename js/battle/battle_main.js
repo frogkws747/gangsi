@@ -32,10 +32,14 @@
   // 고를 수 있는 동료 전체 (미미·고달배·원귀 둘 + 강시 크루 12명). 파티는 4명
   var ROSTER = ["mimi", "go", "wisp", "water", "momo", "nabi", "chacha", "hwarang", "dal", "gong",
     "riri", "bong", "sora", "pangpang", "dudu", "kiki"];
+  // 정화한 원귀도 동료 (battle_spirits.js 가 B.UNITS 에 넣어 둠)
+  if (window.GangsiSpirits) ROSTER = ROSTER.concat(window.GangsiSpirits.won().filter(function (id) { return B.UNITS[id]; }));
+  var SP = B.spirit; // 이번 상대 원귀 (마을 라이벌전이면 없음)
   var PARTY_SIZE = 4;
   var MY_POOL = ["mimi", "go", "wisp", "water"];
   var AI_POOL = ["e_wander", "e_red", "e_shadow"];
   var AI_PLAN = { 1: "ice", 2: "burn", 3: "fire" }; // 상대가 페이즈 시작에 고르는 느낌
+  if (B.spirit) AI_PLAN[1] = B.spirit.feel;
   var KEY = "gangsi_battle_setup_v2";
   var setup = { main: "ga", feel: "fire" };
   try {
@@ -139,12 +143,13 @@
       // 첫 배틀(아직 한 번도 못 이김): 상대 체력 30 · 내 체력 250 → 누구나 통과. 한 번 이기면 원래대로 300 : 300
       var first = true;
       try { first = window.localStorage.getItem(WON_KEY) !== "1"; } catch (e) {}
+      var rule = SP && B.spiritRule ? B.spiritRule(first) : { myHp: first ? 250 : 300, aiHp: first ? 30 : 300 };
       B.setup({
-        myHp: first ? 250 : 300, aiHp: first ? 30 : 300,
+        myHp: rule.myHp, aiHp: rule.aiHp,
         myPool: MY_POOL, myMain: setup.main, myFeel: setup.feel,
         aiPool: AI_POOL, aiMain: "ga", aiFeel: AI_PLAN[1],
-        aiName: fromVillage ? "백도사" : "원귀 대장",
-        aiOdds: fromVillage ? [["PERFECT", 0.18], ["GREAT", 0.34], ["GOOD", 0.26], ["MISS", 0.22]] : null,
+        aiName: fromVillage ? "백도사" : SP ? SP.name : "원귀 대장",
+        aiOdds: fromVillage ? [["PERFECT", 0.18], ["GREAT", 0.34], ["GOOD", 0.26], ["MISS", 0.22]] : rule.odds || null,
         seed: (Date.now() & 0xffff) + 1
       });
       // 상대도 같은 채보 박자에 공격 (조금씩 어긋나게)
@@ -189,6 +194,8 @@
     var win = res === "win";
     lastWin = win;
     if (win) try { window.localStorage.setItem(WON_KEY, "1"); } catch (e) {}
+    var freed = win && SP && !window.GangsiSpirits.isWon(SP.id);
+    if (win && SP) window.GangsiSpirits.purify(SP.id);
     $("result-title").textContent = win ? (fromVillage ? "⚔️ 라이벌 격파!" : "⚔️ 승리!") : res === "draw" ? "🤝 무승부" : "패배…";
     var how = B.byHp ? "3페이즈 종료 · 남은 체력 판정" : win ? B.ai.commander + " 격파!" : "이단이 쓰러짐";
     var used = [1, 2, 3].map(function (ph) {
@@ -204,7 +211,9 @@
       ["💿 느낌 바꾼 횟수", B.me.switches + "번 (페이즈별 " + used + ")"],
       ["정확도", acc + "% (" + played + "획)"]
     ];
-    var html = '<div class="res-big">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + "</div>";
+    if (freed) rows.unshift(["✨ 정화!", SP.name + " → 동료 · 펫"]);
+    var html = (freed ? '<img src="' + window.GangsiSpirits.img(SP.id, "full") + '" alt="" style="height:150px;display:block;margin:0 auto 4px">' : "") +
+      '<div class="res-big">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + "</div>";
     rows.forEach(function (r) {
       html += '<div class="res-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
     });

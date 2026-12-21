@@ -294,7 +294,7 @@
       ctx.save();
       ctx.globalAlpha = B.me.hurt > 0 && Math.floor(t * 30) % 2 === 0 ? 0.4 : 1;
       ctx.translate(mx, 0);
-      if (casting && !right) ctx.scale(-1, 1); // 명령 자세 그림은 얼굴이 왼쪽을 봄 → 적이 오른쪽(왼손 설정)이면 뒤집기
+      if (casting && right) ctx.scale(-1, 1); // 명령 자세 그림은 얼굴이 오른쪽을 봄 → 적이 왼쪽(오른손 설정)이면 뒤집기
       var lift = casting ? Math.sin(t * 14) * 2 : 0;
       ctx.drawImage(idan, -iw / 2, gy - ih + lift, iw, ih);
       ctx.restore();
@@ -318,7 +318,7 @@
       }
     }
     aiCmd = Math.max(0, aiCmd - 1 / 60);
-    if (!drawBaek(ctx, ax, gy, ih, right, t))
+    if (!drawBaek(ctx, ax, gy, ih, right, t) && !(B.drawSpirit && B.drawSpirit(ctx, ax, gy, ih, right, t, aiCmd)))
       ghost(ctx, ax, gy - ih * 0.62 + Math.sin(t * 1.6) * 5, ih * 0.75, t, "#d9c8ff", { white: B.ai.hurt > 0.2, flip: right ? false : true });
     // 느낌을 바꾼 순간: 대장 주위로 그 색의 파동
     [[B.me, mx], [B.ai, ax]].forEach(function (pr) {
