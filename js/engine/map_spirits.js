@@ -89,15 +89,18 @@
   var ui = null, nameEl = null, current = null;
   function buildUi() {
     ui = document.createElement("div");
+    ui.className = "v-spirit"; // 꾸미기는 css/village_ink.css
     ui.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:rgba(18,12,28,.94);" +
       "border:2px solid #b48cff;border-radius:14px;padding:10px 14px;color:#fff;font:700 15px sans-serif;display:none;" +
       "align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw";
     nameEl = document.createElement("span");
     var go = document.createElement("button");
     go.textContent = "⚔️ 싸우기";
+    go.className = "v-spirit-go";
     go.style.cssText = "background:#ff5a5a;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:900 15px sans-serif";
     var no = document.createElement("button");
     no.textContent = "피하기";
+    no.className = "v-spirit-no";
     no.style.cssText = "background:#3a3050;color:#ddd;border:0;border-radius:10px;padding:8px 10px;font:700 14px sans-serif";
     go.onclick = function () { if (current) fight(current); };
     no.onclick = function () { if (current) current.skip = true; show(null); };

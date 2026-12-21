@@ -31,3 +31,13 @@
 #title-screen .btn-ghost { color: #f1d9a0; background: rgba(10, 14, 22, 0.7); border: 1px solid #8c7444; border-radius: 999px; }
 #title-screen .old-mode { border-top-color: rgba(140, 116, 68, 0.4); }
 #title-screen .old-mode summary { color: #b8ab8e; }
+
+/* 세로 화면: 메뉴가 화면보다 길면 위가 잘리던 문제 → 위부터 스크롤, 짧으면 가운데 */
+#title-screen { align-items: flex-start; }
+#title-screen .title-card { margin: auto 0; }
+@media (orientation: portrait) {
+  #title-screen .title-hero { width: auto; height: min(22vh, 190px); }
+  #title-screen .btn-play { max-width: 300px; }
+  #title-screen .shelf-group { margin-top: 8px; }
+  #title-screen .action-stack .btn-village { padding-top: 10px; padding-bottom: 10px; }
+}
