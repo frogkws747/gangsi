@@ -49,6 +49,7 @@
     pangpang: { name: "팡팡", tag: "비보이", atk: 4, theme: "ga", kind: "sprite", spr: "pangpang", icon: "./assets/chars/pangpang_portrait.webp?v=1" },
     dudu: { name: "두두", tag: "졸린 먹보", atk: 3, theme: "nabi_sunday", kind: "sprite", spr: "dudu", icon: "./assets/chars/dudu_portrait.webp?v=1", heal: 1 },
     kiki: { name: "키키", tag: "DJ", atk: 4, theme: "ga", kind: "sprite", spr: "kiki", icon: "./assets/chars/kiki_portrait.webp?v=1" },
+    baek_solo: { name: "백도사", atk: 0, theme: "ga", kind: "solo", icon: "./assets/chars/baek_portrait.webp?v=1", solo: true }, // 마을 1대1: 부하 없음
     e_wander: { name: "떠돌이 원귀", atk: 5, theme: "ga", kind: "ghost", color: "#e6dcff" },
     e_red: { name: "붉은 원귀", atk: 5, theme: "wisp_song", kind: "ghost", color: "#ff6a6a" },
     e_shadow: { name: "그림자 원귀", atk: 5, theme: "mimi_song", kind: "ghost", color: "#9a7ac8" }
@@ -191,7 +192,7 @@
     s.reels = reels;
     var triple = reels[0] === reels[1] && reels[1] === reels[2];
     // 나온 동료마다 +1 (같은 그림이 여러 칸이어도 1번), 3개 다 맞으면 +2
-    reels.filter(function (id, i) { return reels.indexOf(id) === i; }).forEach(function (id) { addUnit(s, id, triple ? 2 : 1); });
+    reels.filter(function (id, i) { return reels.indexOf(id) === i && !UNITS[id].solo; }).forEach(function (id) { addUnit(s, id, triple ? 2 : 1); });
     if (triple) s.stats.triples++;
     if (s.sleep > 0) {
       // 잠든 부대: 이번 공격은 쿨쿨
@@ -204,6 +205,7 @@
     var synergy = 1 + (cc ? 0 : 0.2 * fans); // 공격 속성 + 메인곡 = 공격력 +20%/명
     var dmg = Math.round(power(s) * GRADE[grade] * el.mult * synergy * slowK * (triple ? 1.3 : 1) * K_DMG);
     // 최전선이 상대 진영 깊숙하면 공성 보너스
+    if (dmg < 2 && UNITS[s.pool[0]].solo) dmg = 2; // 1대1 백도사: 부하가 없어도 조금은 아프게
     var depth = s === B.me ? B.front : 1 - B.front;
     if (depth > 0.75) dmg = Math.round(dmg * 1.3);
     s.act = 0.3;

@@ -15,6 +15,13 @@
   board.img.onload = function () { board.ready = true; };
   board.img.src = "./assets/stage/ink_board.webp?v=1";
 
+  // 부적 종이 (이단 레벨 20·40·60 에 열림, js/data/hero.js) — 획 칸에 깔고, 밝은 종이라 붓·안내선 색을 바꿈
+  var paper = { tier: window.GangsiHero ? window.GangsiHero.paper() : 0, img: new Image(), ready: false };
+  if (paper.tier) {
+    paper.img.onload = function () { paper.ready = true; };
+    paper.img.src = "./assets/ui/paper_" + paper.tier + ".webp?v=1";
+  }
+
   var PX0 = 60, PY0 = 270, PW = 420, PH = 400, CX = 270, CY = 470; // 획 긋는 칸 (부적판 좌표)
 
   // 다단히트: 단획(dash_*)을 연달아 맞히면 "N HIT!" 가 쌓임 (S.neon.kick · missHit 를 엿들음)
@@ -117,6 +124,12 @@
         ctx.scale(k, k);
         ctx.translate(-CX, -CY);
         nine(ctx, board.img, PX0 - 34, PY0 - 32, PW + 68, PH + 64, 84);
+      }
+      if (paper.ready) {
+        nine(ctx, paper.img, PX0, PY0, PW, PH, 64);
+        S.board.ink = "#b3261e";
+        S.board.guide = "rgba(70,40,20,";
+        if (L.fx) L.fx.snapInk = "#3a2414";
       }
       guides(ctx);
       ctx.restore();

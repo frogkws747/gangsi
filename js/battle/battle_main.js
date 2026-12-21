@@ -89,7 +89,8 @@
     $("party-all").innerHTML = MY_POOL.concat(ROSTER.filter(function (u) { return MY_POOL.indexOf(u) < 0 && u !== B.spiritLow; }))
       .map(function (u) { return card(u, false); }).join("");
     var g = B.growth ? B.growth.get() : null;
-    $("ess-count").textContent = g ? "💠 " + g.low + "  🔶 " + g.boss : "";
+    var hr = window.GangsiHero ? window.GangsiHero.get() : null;
+    $("ess-count").textContent = (hr ? "🧙 Lv." + hr.lv + "  " : "") + (g ? "💠 " + g.low + "  🔶 " + g.boss : "");
     var open = B.TRACKS.filter(function (tr) { return !tr.locked; }), locked = B.TRACKS.length - open.length;
     $("main-pick").innerHTML = open.map(function (tr) {
       return '<button class="main-lp' + (tr.id === setup.main ? " on" : "") + '" data-id="' + tr.id + '"><span class="disc"></span><b>' +
@@ -193,10 +194,11 @@
       var first = true;
       try { first = window.localStorage.getItem(WON_KEY) !== "1"; } catch (e) {}
       var rule = SP && B.spiritRule ? B.spiritRule(first) : { myHp: first ? 250 : 300, aiHp: first ? 30 : 300 };
+      if (fromVillage) rule = { myHp: 250, aiHp: 30 }; // 마을 백도사 = 1대1 튜토리얼: 늘 쉽게
       B.setup({
         myHp: rule.myHp, aiHp: rule.aiHp,
         myPool: MY_POOL, myMain: setup.main, myFeel: setup.feel,
-        aiPool: minions(), aiMain: "ga", aiFeel: AI_PLAN[1],
+        aiPool: fromVillage ? ["baek_solo"] : minions(), aiMain: "ga", aiFeel: AI_PLAN[1],
         aiName: fromVillage ? "백도사" : SP ? SP.name : "원귀 대장",
         aiOdds: fromVillage ? [["PERFECT", 0.18], ["GREAT", 0.34], ["GOOD", 0.26], ["MISS", 0.22]] : rule.odds || null,
         seed: (Date.now() & 0xffff) + 1
@@ -268,6 +270,9 @@
       if (petGot) gifts.push(["gold", "🍀 펫 획득! " + SP.name]);
       else if (!GS.isPet(petKey)) gifts.push(["dim", "🐾 펫 실패 (4%)"]);
       gifts.push(["", "💠 하급 +" + gl + (gb ? " · 🔶 대장 +" + gb : "")]);
+      var HR = window.GangsiHero, xp = SP.low ? 50 : 150 + (freed ? 100 : 0), hg = HR ? HR.gain(xp) : null; // 이단 경험치
+      if (hg) gifts.push([hg.up ? "gold" : "", "🧙 이단 " + (hg.up ? "레벨업! " : "") + "Lv." + hg.lv + " (+" + xp + ")"]);
+      if (hg && hg.paper) gifts.push(["gold", "📜 새 부적 종이: " + HR.PAPERS[hg.paper].name + "!"]);
     }
     var tiles = [
       ["남은 체력", B.me.hp + " : " + B.ai.hp],
