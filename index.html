@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="./css/menu_land.css?v=1" />
   <link rel="stylesheet" href="./css/menu_ink.css?v=2" />
   <link rel="stylesheet" href="./css/village_ink.css?v=2" />
+  <link rel="stylesheet" href="./css/village_menu.css?v=1" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21y";
+      var BUILD = "2026-12-21z";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -231,5 +232,7 @@
   <script src="./js/engine/song_select.js?v=8" defer></script>
   <script src="./js/engine/menu_bridge.js?v=8" defer></script>
   <script src="./js/engine/cover_screen.js?v=2" defer></script>
+  <script src="./js/data/hero.js?v=1" defer></script>
+  <script src="./js/engine/village_menu.js?v=1" defer></script>
 </body>
 </html>

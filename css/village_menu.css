@@ -1,0 +1,104 @@
+/* 마을 메뉴 (☰) — js/engine/village_menu.js. 먹·금 스타일 (bl_bg 배경, 금테) */
+#village-exit, #village-grid { display: none !important; } /* 둘 다 메뉴 안으로 옮김 */
+.v-menu-btn { left: 10px; font-size: 13px; padding: 8px 14px; letter-spacing: 0.5px; }
+
+.vm { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.vm-dim { position: absolute; inset: 0; background: rgba(6, 4, 10, 0.55); opacity: 0; transition: opacity 0.3s; }
+.vm.on { pointer-events: auto; }
+.vm.on .vm-dim { opacity: 1; }
+.vm-panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(360px, 88vw); display: flex; flex-direction: column;
+  background: #15101c url(../assets/ui/bl_bg.webp) center / cover; border-right: 2px solid #b0955a;
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.6); transform: translateX(-104%); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  color: #f3e6c4; padding-top: env(safe-area-inset-top); }
+.vm.on .vm-panel { transform: none; }
+.vm-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; border-bottom: 1px solid rgba(176, 149, 90, 0.5);
+  background: linear-gradient(rgba(10, 8, 14, 0.85), rgba(10, 8, 14, 0.55)); }
+.vm-top b { color: #f1d9a0; font-size: 15px; letter-spacing: 1px; text-shadow: 0 1px 0 #000; }
+.vm-x { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #b0955a; background: rgba(20, 16, 26, 0.9); color: #f1d9a0; font-size: 15px; cursor: pointer; }
+.vm-list { flex: 1; overflow-y: auto; padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+.vm-sec { margin-bottom: 8px; border: 1.5px solid rgba(176, 149, 90, 0.75); border-radius: 12px; background: rgba(14, 11, 18, 0.82); overflow: hidden; }
+.vm-sec.open { border-color: #e2c27a; box-shadow: 0 0 14px rgba(226, 194, 122, 0.25); }
+.vm-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.vm-head i { font-style: normal; font-size: 22px; width: 30px; text-align: center; }
+.vm-head span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.vm-head b { font-size: 15px; color: #f1d9a0; }
+.vm-head small { font-size: 11px; color: #bfae8a; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vm-head em { font-style: normal; color: #b0955a; transition: transform 0.3s; }
+.vm-sec.open .vm-head em { transform: rotate(180deg); }
+/* 아래로 쭉 펼치기 */
+.vm-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.34s ease; }
+.vm-sec.open .vm-body { grid-template-rows: 1fr; }
+.vm-in { overflow: hidden; min-height: 0; padding: 0 12px; }
+.vm-sec.open .vm-in { padding-bottom: 12px; }
+
+.vm-empty { font-size: 12px; color: #a99a7c; margin: 6px 2px; line-height: 1.5; }
+.vm-in h4 { margin: 10px 0 6px; font-size: 13px; color: #f1d9a0; }
+.vm-in h4 small { font-weight: 400; font-size: 10.5px; color: #a99a7c; margin-left: 4px; }
+
+/* 이단 */
+.vm-hero { display: flex; gap: 10px; align-items: center; }
+.vm-hero img { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #b0955a; background: #1b1426; object-fit: cover; }
+.vm-hero > div { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.vm-hero b { font-size: 17px; color: #ffe39a; }
+.vm-hero small { font-size: 11px; color: #bfae8a; }
+.vm-bar { height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(176, 149, 90, 0.6); overflow: hidden; }
+.vm-bar i { display: block; height: 100%; background: linear-gradient(90deg, #a9812f, #ffd45e); }
+.vm-papers { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.vm-papers li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; text-align: center; opacity: 0.5; }
+.vm-papers li.got { opacity: 1; }
+.vm-papers li b { font-size: 10.5px; color: #f1d9a0; }
+.vm-papers li small { color: #a99a7c; }
+.vm-paper { width: 40px; height: 54px; border-radius: 4px; border: 1px solid #b0955a; background: #18131f center / cover; }
+.vm-paper.p1 { background-image: url(../assets/ui/paper_1.webp); }
+.vm-paper.p2 { background-image: url(../assets/ui/paper_2.webp); }
+.vm-paper.p3 { background-image: url(../assets/ui/paper_3.webp); }
+
+/* 앨범 */
+.vm-songs { display: flex; flex-direction: column; gap: 6px; }
+.vm-song { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(176, 149, 90, 0.5);
+  background: rgba(255, 255, 255, 0.03); color: inherit; text-align: left; cursor: pointer; }
+.vm-song:active { transform: scale(0.98); }
+.vm-song.locked { opacity: 0.45; }
+.vm-song > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.vm-song b { font-size: 13.5px; color: #f3e6c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vm-song small { font-size: 10.5px; color: #a99a7c; }
+.vm-lp { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: repeating-radial-gradient(circle, #161118 0 2px, #26202a 2px 3px); box-shadow: 0 0 0 1px #000, 0 2px 6px rgba(0, 0, 0, 0.6); }
+.vm-lp span { width: 20px; height: 20px; border-radius: 50%; background: var(--lp) center / cover; border: 1.5px solid var(--lp); }
+.vm-song em { font-style: normal; font-weight: 900; font-size: 15px; min-width: 32px; text-align: center; color: #ffd45e; }
+.vm-song em small { display: block; font-size: 9px; color: #7cf; }
+.vm-song em.new { font-size: 10px; padding: 3px 5px; border-radius: 6px; background: #e0573f; color: #fff; }
+.vm-song em.rank-S { color: #ffe36a; text-shadow: 0 0 8px #ffb300; }
+
+/* 원귀 도감 */
+.vm-ghosts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.vm-ghost { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 6px; border-radius: 10px; border: 1px solid rgba(176, 149, 90, 0.45);
+  background: rgba(255, 255, 255, 0.03); color: inherit; cursor: pointer; min-width: 0; }
+.vm-gimg { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; border: 2px solid var(--c); background: #1b1426; }
+.vm-gimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vm-ghost b { font-size: 10px; color: #f3e6c4; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vm-ghost small { font-size: 9px; color: #ffd45e; }
+.vm-ghost.pet { border-color: #e2c27a; background: rgba(226, 194, 122, 0.12); }
+.vm-ghost.none .vm-gimg { border-color: #3a3340; }
+.vm-ghost.none img { filter: brightness(0) opacity(0.55); }
+.vm-ghost.none b { color: #6f6578; }
+.vm-detail { display: flex; gap: 10px; align-items: center; margin: 4px 0 6px; padding: 8px; border-radius: 10px; border: 1.5px solid #e2c27a; background: rgba(0, 0, 0, 0.35); }
+.vm-detail.hidden { display: none; }
+.vm-detail img { width: 84px; height: 110px; object-fit: contain; flex: none; }
+.vm-detail div { display: flex; flex-direction: column; gap: 3px; }
+.vm-detail b { font-size: 15px; }
+.vm-detail small { font-size: 11px; color: #a99a7c; }
+.vm-detail p { margin: 2px 0 0; font-size: 12px; color: #f3e6c4; }
+
+/* 펫 · 버튼 */
+.vm-pet { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
+.vm-pet img { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #b0955a; object-fit: cover; background: #1b1426; }
+.vm-pet span { display: flex; flex-direction: column; }
+.vm-pet b { font-size: 13.5px; color: #f1d9a0; }
+.vm-pet small { font-size: 11px; color: #a99a7c; }
+.vm-pet.locked img { filter: brightness(0) opacity(0.5); }
+.vm-act { display: flex; align-items: baseline; gap: 8px; width: 100%; margin-top: 6px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid #b0955a;
+  background: linear-gradient(rgba(40, 32, 48, 0.95), rgba(20, 16, 26, 0.95)); color: #f1d9a0; font-size: 14px; font-weight: 800; text-align: left; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.vm-act small { font-weight: 400; font-size: 11px; color: #a99a7c; }
+.vm-act:active { transform: scale(0.98); }

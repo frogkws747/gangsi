@@ -254,6 +254,10 @@
       bt.keys.push((SP.low ? "lw_" : "ev_") + SP.id);
       window.localStorage.setItem("gangsi_spirit_beaten", JSON.stringify(bt));
     } catch (e) {}
+    if (win && SP && SP.low) try { // 원귀 도감(마을 메뉴 · village_menu.js): 한 번이라도 이긴 하급 원귀
+      var dx = JSON.parse(window.localStorage.getItem("gangsi_low_dex") || "[]");
+      if (dx.indexOf(SP.id) < 0) { dx.push(SP.id); window.localStorage.setItem("gangsi_low_dex", JSON.stringify(dx)); }
+    } catch (e) {}
     var GS = window.GangsiSpirits;
     var freed = win && SP && !SP.low && !GS.isWon(SP.id);
     if (win && SP && !SP.low) GS.purify(SP.id);
