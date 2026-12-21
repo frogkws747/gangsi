@@ -76,9 +76,9 @@
     var up = "";
     if (big && G) {
       var g = G.get(), c = G.cost(lv), max = lv >= 10, can = !max && g.low >= c.low && g.boss >= c.boss;
-      up = '<span class="up' + (can ? " can" : "") + '" data-up="' + u + '">' + (max ? "MAX" : "⬆ 💠" + c.low + (c.boss ? " 🔶" + c.boss : "")) + "</span>";
+      up = '<span class="up' + (can ? " can" : "") + '" data-up="' + u + '">' + (max ? "MAX" : "⬆💠" + c.low + (c.boss ? " 🔶" + c.boss : "")) + "</span>";
     }
-    return '<button class="party-card' + (pick >= 0 ? " on" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
+    return '<button class="party-card fc' + (pick >= 0 ? " on" : "") + (pick === 0 ? " lead" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
       (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + '<em class="lv">Lv.' + lv + "</em>" + face + "<b>" + info.name + "</b>" +
       (big ? up : "<small>🎵" + tr.title + "</small>") + "</button>";
   }
