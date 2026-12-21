@@ -147,7 +147,7 @@
           f.shown = true;
           if (v && !meta.failed) v.classList.add("show");
           if (label) {
-            label.textContent = (s.clip === "gireok" ? "⚔️ " : "🕺 ") + s.name;
+            label.textContent = (s.clip === "gireok" ? "📜 " : "🕺 ") + s.name;
             label.classList.add("show");
           }
         }
