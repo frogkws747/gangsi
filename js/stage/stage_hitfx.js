@@ -86,13 +86,17 @@
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.shadowColor = "rgba(" + GOLD + ",1)";
-    ctx.shadowBlur = 10 + 16 * k;
+    // 빛 번짐: shadowBlur(매 프레임 폰에 무거움) 대신 굵고 옅은 선 2겹
+    trace(ctx, P);
+    ctx.strokeStyle = "rgba(" + GOLD + "," + ((0.1 + 0.12 * k) * strong).toFixed(3) + ")";
+    ctx.lineWidth = 34 + 14 * k;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(" + GOLD + "," + ((0.2 + 0.15 * k) * strong).toFixed(3) + ")";
+    ctx.lineWidth = 22;
+    ctx.stroke();
     ctx.strokeStyle = "rgba(" + GOLD + "," + (0.45 + 0.5 * k) * strong + ")";
     ctx.lineWidth = 14;
-    trace(ctx, P);
     ctx.stroke();
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = "rgba(255,250,225," + (0.5 + 0.5 * k) * strong + ")";
     ctx.lineWidth = 4;
     trace(ctx, P);
@@ -117,8 +121,9 @@
     var b = Math.max(0, Math.min(1, bounce || 0));
     if (b > 0.02 && S.debug && S.debug.getMode() === "playing") {
       ctx.save();
-      ctx.shadowColor = "rgba(" + GOLD + ",1)";
-      ctx.shadowBlur = 22 * b;
+      ctx.strokeStyle = "rgba(" + GOLD + "," + (0.18 * b).toFixed(3) + ")"; // 번짐도 굵은 옅은 선으로
+      ctx.lineWidth = 16 * b + 4;
+      ctx.strokeRect(PX0 + 6, PY0 + 6, PW - 12, PH - 12);
       ctx.strokeStyle = "rgba(" + GOLD + "," + (0.55 * b).toFixed(3) + ")";
       ctx.lineWidth = 3 + 3 * b;
       ctx.strokeRect(PX0 + 6, PY0 + 6, PW - 12, PH - 12);

@@ -77,12 +77,20 @@
     }
     return P;
   }
-  // ---------- 공간 일렁임: 충격파 왜곡 + 아지랑이 ----------
+  // ---------- 공간 일렁임: 충격파 왜곡 ----------
   // 화면을 그 자리에서 잘라 와(스냅샷) 고리 모양으로 살짝 확대해 다시 붙이면, 볼록 렌즈처럼 공간이 휘어 보임
   var snap = document.createElement("canvas"), sctx = snap.getContext("2d");
+  // 프레임 감시: 최근 평균이 24ms(약 40fps)보다 느리면 무거운 왜곡을 끔
+  var slow = false, avg = 16, lastF = 0;
+  (function watch(t) {
+    if (lastF) avg = avg * 0.95 + Math.min(100, t - lastF) * 0.05;
+    lastF = t;
+    slow = avg > 24;
+    requestAnimationFrame(watch);
+  })(0);
   function warp(ctx, c, e, pw) {
-    var WAVE = 0.34, HAZE = 0.55;
-    if (e > HAZE) return;
+    var WAVE = 0.34;
+    if (e > WAVE || slow) return; // 프레임이 느린 폰에서는 왜곡을 끔
     var m = ctx.getTransform(), cv = ctx.canvas;
     var dx = m.a * c.x + m.c * c.y + m.e, dy = m.b * c.x + m.d * c.y + m.f, sc = Math.hypot(m.a, m.b);
     var Rmax = 150 * pw * sc, half = Math.ceil(Rmax + 30 * sc);
@@ -99,7 +107,7 @@
     if (e < WAVE) {
       var k = e / WAVE, ease = 1 - Math.pow(1 - k, 2), R = (14 + (Rmax / sc - 14) * ease) * sc;
       var amp = 0.085 * (1 - k) * pw, band = (10 + 16 * (1 - k)) * sc;
-      [[-1, 0.55], [0, 1], [1, -0.6]].forEach(function (b) {
+      [[-0.5, 0.8], [0.5, -0.6]].forEach(function (b) {
         var r0 = R + (b[0] - 0.5) * band, r1 = r0 + band;
         if (r1 <= 0) return;
         var s = 1 + amp * b[1];
@@ -120,20 +128,6 @@
       ctx.beginPath();
       ctx.arc(dx, dy, R + band * 0.5, 0, Math.PI * 2);
       ctx.stroke();
-    }
-    // ② 아지랑이: 가운데 둥근 영역을 가로 띠로 잘라 좌우로 출렁 (뜨거운 공기)
-    var hk = e / HAZE, hr = (40 + 50 * hk) * pw * sc, hamp = 4.5 * sc * (1 - hk) * pw;
-    if (hamp > 0.4) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(dx, dy, hr, 0, Math.PI * 2);
-      ctx.clip();
-      var strip = Math.max(2, Math.round(3 * sc)), sy0 = Math.max(y0, Math.floor(dy - hr)), sy1 = Math.min(y1, Math.ceil(dy + hr));
-      for (var y = sy0; y < sy1; y += strip) {
-        var off = Math.sin(y * 0.09 / sc + e * 38) * hamp * (1 - Math.abs(y - dy) / hr);
-        ctx.drawImage(snap, 0, y - y0, w, Math.min(strip, y1 - y), x0 + off, y, w, Math.min(strip, y1 - y));
-      }
-      ctx.restore();
     }
     ctx.restore();
   }
@@ -206,8 +200,9 @@
       }
     }
     var fa = Math.max(0, 1 - pe);
-    ctx.shadowColor = "rgba(255,214,40,1)";
-    ctx.shadowBlur = 16 * pw;
+    ctx.strokeStyle = "rgba(255,200,40," + (0.2 * fa).toFixed(3) + ")";
+    ctx.lineWidth = 16 * pw * fa + 2;
+    line(ctx, P.ring); ctx.stroke();
     ctx.strokeStyle = "rgba(255,206,50," + (0.85 * fa).toFixed(3) + ")";
     ctx.lineWidth = 5 * pw * fa + 1;
     line(ctx, P.ring); ctx.stroke();
@@ -269,8 +264,10 @@
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         // 바깥 노란 빛
-        ctx.shadowColor = "rgba(255,214,40,1)";
-        ctx.shadowBlur = 22 * z.pw;
+        ctx.strokeStyle = "rgba(255,200,40," + (0.22 * fade).toFixed(3) + ")"; // 빛 번짐 (shadowBlur 대신 굵고 옅은 선 — 폰에서 훨씬 가벼움)
+        ctx.lineWidth = 24 * z.pw;
+        line(ctx, z.pts);
+        ctx.stroke();
         ctx.strokeStyle = "rgba(255,206,40," + (0.75 * fade).toFixed(3) + ")";
         ctx.lineWidth = 9 * z.pw;
         line(ctx, z.pts);

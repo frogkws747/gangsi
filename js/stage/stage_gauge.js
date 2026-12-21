@@ -46,7 +46,7 @@
 
   function resize() {
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     if (w === W && h === H && cv.width === Math.round(w * dpr)) return;
     W = w; H = h; k = H / SH;
     cv.width = Math.round(W * dpr);
@@ -229,6 +229,8 @@
     var dt = last ? Math.min(0.05, t - last) : 0.016;
     last = t;
     if (wrap.offsetParent === null) return; // HUD 가 숨어 있으면 쉬기
+    if ((frame.n = (frame.n || 0) + 1) % 2) return; // 게이지는 30fps 로 충분 (폰 부담 절반)
+    dt *= 2;
     resize();
     p = progress();
     shown += (p - shown) * Math.min(1, dt * 6);
