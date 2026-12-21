@@ -315,7 +315,7 @@
     fx.flash(0.5 * gf * cm);
     fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
     la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
-    vibrate(Math.round(10 + 14 * gf * cm));
+    vibrate(S.haptic ? S.haptic.hit(g, cm) : Math.round(10 + 14 * gf * cm)); // 성공 진동 (stage_haptic.js)
     popupResult(g, res);
     S.neon.kick(gf * cm);
     S.stems.setLead(true, actx); // 성공 → 내 연주(베이스+멜로디)가 다시 울림
@@ -343,7 +343,7 @@
     la.playMiss();
     S.neon.missHit();
     S.stems.setLead(false, actx); // 놓침 → 내 연주가 쑥 빠짐
-    vibrate([8, 40, 8]);
+    vibrate(S.haptic ? S.haptic.miss() : [8, 40, 8]); // 미스 진동
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, lay.popY(300, 470));
     if (S.arena) S.arena.miss();
   }
@@ -684,7 +684,7 @@
     songTime: songT,
     getCounts: function () { return counts; },
     getMode: function () { return mode; },
-    isDrawing: function () { return !!drawing; },
+    isDrawing: function () { return !!drawing; }, getDrawing: function () { return drawing; },
     shownClip: function () { return S.clips.shown(); },
     clipTime: function (id) { return S.clips.time(id); },
     boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + (y + PAPER_DY) * scale }; }
