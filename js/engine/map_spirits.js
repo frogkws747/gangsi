@@ -29,16 +29,26 @@
   function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
   function mix(a) { return a.map(function (v) { return [rnd(), v]; }).sort(function (p, q) { return p[0] - q[0]; }).map(function (p) { return p[1]; }); }
 
+  // 오늘 밤 이긴 원귀 (battle_main.js 가 적음) → 그 자리는 비워 둠 (날짜가 바뀌면 다시)
+  var today = new Date().toISOString().slice(0, 10), beaten = [];
+  try {
+    var bt = JSON.parse(window.localStorage.getItem("gangsi_spirit_beaten") || "null");
+    if (bt && bt.d === today) beaten = bt.keys || [];
+  } catch (e) {}
+  function gone(key) { return beaten.indexOf(key) >= 0; }
+
   var cast = {}; // mapId → [obj]
   function build() {
-    var lows = mix(G.LOWER.filter(function (l) { return G.lowWon().indexOf(l.id) < 0; }));
-    var bosses = mix(G.LIST.filter(function (b) { return !G.isWon(b.id); }));
+    // 오늘 이긴 원귀는 목록에 남겨 두되(자리 유지) 세우지는 않음 → 다른 원귀가 대신 튀어나오지 않게
+    var lows = mix(G.LOWER.filter(function (l) { return G.lowWon().indexOf(l.id) < 0 || gone("lw_" + l.id); }));
+    var bosses = mix(G.LIST.filter(function (b) { return !G.isWon(b.id) || gone("ev_" + b.id); }));
     Object.keys(SPOTS).forEach(function (m) {
       var sp = SPOTS[m], spots = mix(sp.at.slice()), list = [];
       function put(kind, d) {
         var at = spots.shift();
         if (!d || !at) return;
         var key = (kind === "boss" ? "ev_" : "lw_") + d.id;
+        if (gone(key)) return;
         if (M.engine.addSpriteSet) M.engine.addSpriteSet(key, key + "_", ["front", "left", "right", "action"]);
         list.push({ id: "spirit_" + key, kind: kind, sid: d.id, name: d.name, color: d.color, sprite: key, col: at[0], row: at[1],
           px: at[0] * TILE + TILE / 2, py: at[1] * TILE + TILE * 0.62, facing: "down", near: false, h: kind === "boss" ? 104 : 90, pose: null });

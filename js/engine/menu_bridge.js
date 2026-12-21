@@ -155,6 +155,10 @@
     if (vbtn) vbtn.click();
     var map = window.Moshan && window.Moshan.engine.mapRenderer;
     if (result && map && map.finishRival) map.finishRival(result === "win" ? "win" : "lose");
+    // 한 번 이긴 백도사는 다시 도전하지 않음 (배틀에서 이기면 battle_main.js 가 적어 둠)
+    var beat = false;
+    try { beat = window.localStorage.getItem("gangsi_rival_cleared") === "1"; } catch (err) {}
+    if (beat && map && map.clearRival) map.clearRival();
   }
 
   // 마을 라이벌전 → 부적 대전(battle.html) 첫 배틀 (app.js 의 startRivalBattle 이 부른다)

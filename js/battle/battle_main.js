@@ -178,6 +178,7 @@
 
   // 상대 부하: 내 파티와 겹치지 않는 하급 원귀 3명 (미리 뽑아 둔 부하를 먼저)
   function minions() {
+    if (B.spiritSolo) return [B.spiritSolo]; // 하급 원귀 1대1
     if (!B.spiritMinions || !G) return AI_POOL;
     freeLow();
     var free = function (k) { return MY_POOL.indexOf(k) < 0; };
@@ -246,6 +247,13 @@
     var win = res === "win";
     lastWin = win;
     if (win) try { window.localStorage.setItem(WON_KEY, "1"); } catch (e) {}
+    if (win && fromVillage) try { window.localStorage.setItem("gangsi_rival_cleared", "1"); } catch (e) {} // 백도사 다시 안 막음
+    if (win && fromField && SP) try { // 오늘 밤 이 원귀는 지도에서 사라짐 (map_spirits.js)
+      var today = new Date().toISOString().slice(0, 10), bt = JSON.parse(window.localStorage.getItem("gangsi_spirit_beaten") || "null");
+      if (!bt || bt.d !== today) bt = { d: today, keys: [] };
+      bt.keys.push((SP.low ? "lw_" : "ev_") + SP.id);
+      window.localStorage.setItem("gangsi_spirit_beaten", JSON.stringify(bt));
+    } catch (e) {}
     var GS = window.GangsiSpirits;
     var freed = win && SP && !SP.low && !GS.isWon(SP.id);
     if (win && SP && !SP.low) GS.purify(SP.id);

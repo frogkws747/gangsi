@@ -35,6 +35,12 @@
   var expert = !low && G.expert(sp) && S.SONG && S.SONG.id === sp.song;
   B.spirit = sp;
   if (low) B.spiritLow = "lw_" + low.id; // 내 파티에 있으면 빼고 다른 동료로
+  // 하급 원귀전 = 1대1 (그림 없는 떠돌이 원귀 부하는 안 나옴). 대장 본인만 공격
+  if (low) {
+    B.UNITS.spirit_solo = { name: low.name, atk: 0, theme: "ga", kind: "solo", icon: G.lowImg(low.id, "portrait"), solo: true,
+      get role() { return B.role ? B.role("lw_" + low.id) : "mag"; } }; // 공격형·마법형은 원래 원귀를 따름
+    B.spiritSolo = "spirit_solo";
+  }
   else B.spiritMinions = G.minions().map(function (l) { return "lw_" + l.id; }); // 대장전: 하급 원귀 3명이 부하
   B.spiritExpert = expert;
 

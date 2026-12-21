@@ -13,7 +13,7 @@
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21x";
+      var BUILD = "2026-12-21y";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -202,7 +202,7 @@
   <script src="./js/engine/talisman_renderer.js?v=8" defer></script>
   <script src="./js/engine/kim_sprites.js?v=8" defer></script>
   <script src="./js/engine/stage_renderer.js?v=10" defer></script>
-  <script src="./js/engine/map_renderer.js?v=15" defer></script>
+  <script src="./js/engine/map_renderer.js?v=16" defer></script>
   <script src="./js/data/spirits.js?v=3" defer></script>
   <script src="./js/engine/mimi_pet.js?v=7" defer></script>
   <script src="./js/engine/map_depth.js?v=2" defer></script>
@@ -211,7 +211,7 @@
   <script src="./js/engine/map_time.js?v=1" defer></script>
   <script src="./js/engine/pet_quest.js?v=8" defer></script>
   <script src="./js/engine/map_hikers.js?v=4" defer></script>
-  <script src="./js/engine/map_spirits.js?v=3" defer></script>
+  <script src="./js/engine/map_spirits.js?v=4" defer></script>
   <!-- v8: 손맛 실험실 모듈 공유(판정·연출·효과음) + 본 게임 연결 다리 -->
   <script src="./js/lab/lab_core.js?v=10" defer></script>
   <script src="./js/lab/lab_audio.js?v=6" defer></script>
@@ -229,7 +229,7 @@
   <script src="./js/stage/stage_hangul.js?v=2" defer></script>
   <script src="./js/stage/stage_records.js?v=4" defer></script>
   <script src="./js/engine/song_select.js?v=8" defer></script>
-  <script src="./js/engine/menu_bridge.js?v=7" defer></script>
+  <script src="./js/engine/menu_bridge.js?v=8" defer></script>
   <script src="./js/engine/cover_screen.js?v=2" defer></script>
 </body>
 </html>
