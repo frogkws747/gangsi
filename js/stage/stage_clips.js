@@ -134,7 +134,7 @@
           f.rolled = true;
           if (v) {
             try {
-              v.loop = s.t1 - s.t0 > (v.duration || 10) - s.startAt - 0.3;
+              v.loop = !meta.once && s.t1 - s.t0 > (v.duration || 10) - s.startAt - 0.3; // once: 끝나면 마지막 장면에서 멈춤
               v.currentTime = s.startAt;
               var p = v.play();
               if (p && p.catch) p.catch(function () { meta.failed = true; });

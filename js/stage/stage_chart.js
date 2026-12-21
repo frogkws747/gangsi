@@ -26,7 +26,7 @@
     clips: {
       solo: { src: "./assets/stage/jiangshi_solo.mp4", fit: "cover" },
       dance: { src: "./assets/stage/jiangshi_dance.mp4", fit: "cover" },
-      gireok: { src: "./assets/stage/gireok_finale.mp4?v=2", fit: "contain", audio: "./assets/stage/gireok_finale.mp3?v=2" }
+      gireok: { src: "./assets/stage/gireok_finale.mp4?v=2", fit: "contain", once: true, audio: "./assets/stage/gireok_finale.mp3?v=2" }
     },
     bpm: 120,
     firstBeatSec: 0.11,
