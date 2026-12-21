@@ -124,4 +124,40 @@
       return true;
     }
   };
+
+  // 안내선이 처음 나올 때 시작점 → 끝점으로 붓이 미리 그어 주듯 자라남 (0~1)
+  S.guideGrow = function (n, t, beat) {
+    var appear = n.t0 - 1.5 * beat - 0.25; // 지금 그을 획 안내선이 뜨는 때
+    var dur = Math.min(0.38, Math.max(0.2, 0.8 * beat));
+    var g = Math.max(0, Math.min(1, (t - appear) / dur));
+    return 1 - Math.pow(1 - g, 2.2); // 빠르게 나가다 끝에서 살짝 감속
+  };
+  // 경로를 앞에서부터 k(0~1) 만큼만 자른 점 목록
+  S.cutPath = function (path, k) {
+    if (k >= 1) return path;
+    var len = 0, i, seg = [];
+    for (i = 1; i < path.length; i++) { seg.push(Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y)); len += seg[i - 1]; }
+    var want = len * Math.max(0, k), out = [path[0]];
+    for (i = 1; i < path.length; i++) {
+      if (want <= seg[i - 1]) {
+        var f = seg[i - 1] ? want / seg[i - 1] : 0;
+        out.push({ x: path[i - 1].x + (path[i].x - path[i - 1].x) * f, y: path[i - 1].y + (path[i].y - path[i - 1].y) * f });
+        return out;
+      }
+      want -= seg[i - 1];
+      out.push(path[i]);
+    }
+    return out;
+  };
+  // 자라나는 끝: 빛나는 붓 끝
+  S.guideTip = function (ctx, p, color) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 34);
+    g.addColorStop(0, color + "0.95)");
+    g.addColorStop(1, color + "0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x - 34, p.y - 34, 68, 68);
+    ctx.restore();
+  };
 })();

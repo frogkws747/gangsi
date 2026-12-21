@@ -548,14 +548,16 @@
     ctx.lineJoin = "round";
     ctx.strokeStyle = GUIDE + "0.22)";
     ctx.lineWidth = 30;
+    var grow = S.guideGrow ? S.guideGrow(n, t, BEAT) : 1, gp = grow < 1 ? S.cutPath(st.path, grow) : st.path; // 시작 → 끝으로 미리 그어짐 (stage_board.js)
     ctx.beginPath();
-    ctx.moveTo(st.path[0].x, st.path[0].y);
-    for (var i = 1; i < st.path.length; i++) ctx.lineTo(st.path[i].x, st.path[i].y);
+    ctx.moveTo(gp[0].x, gp[0].y);
+    for (var i = 1; i < gp.length; i++) ctx.lineTo(gp[i].x, gp[i].y);
     ctx.stroke();
+    if (grow < 1) S.guideTip(ctx, gp[gp.length - 1], GUIDE);
     var p1 = st.path[st.path.length - 2];
     var p2 = st.path[st.path.length - 1];
     var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-    ctx.fillStyle = GUIDE + "0.35)";
+    ctx.fillStyle = GUIDE + (0.35 * grow * grow).toFixed(3) + ")";
     ctx.beginPath();
     ctx.moveTo(p2.x + Math.cos(ang) * 26, p2.y + Math.sin(ang) * 26);
     ctx.lineTo(p2.x + Math.cos(ang + 2.4) * 22, p2.y + Math.sin(ang + 2.4) * 22);
