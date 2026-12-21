@@ -158,7 +158,7 @@
 
   function unitAt(ctx, u, x, gy, uh, faceLeft, t, act) {
     var info = U[u.id];
-    var lunge = act > 0 ? Math.sin((act / 0.3) * Math.PI) * uh * 0.25 * (faceLeft ? -1 : 1) : 0;
+    var lunge = act > 0 ? Math.sin((act / 0.3) * Math.PI) * uh * (B.role && B.role(u.id) === "atk" ? 0.7 : 0.25) * (faceLeft ? -1 : 1) : 0;
     var pop = 1 + (u.pop || 0) * 0.8;
     var flick = u.hurt > 0 && Math.floor(t * 30) % 2 === 0;
     ctx.save();
@@ -202,7 +202,8 @@
         buffArmy(mine ? B.me : B.ai, el.color);
         if (mine) cmd = 0.45; else aiCmd = 0.45;
         units.forEach(function (u, i) {
-          bolts.push({ from: mine, i: i, life: -i * 0.04, dur: 0.32, color: el.color });
+          var atk = B.role && B.role(u.id) === "atk"; // 공격형 = 돌진 베기(빠름) → 임팩트
+          bolts.push({ from: mine, i: i, life: -i * 0.05, dur: atk ? 0.14 : 0.32, color: el.color, atk: atk, big: ev.triple });
         });
         if (!units.length) bolts.push({ from: mine, i: -1, life: 0, dur: 0.32, color: el.color });
         if (ev.triple) {
@@ -263,13 +264,14 @@
     var dir = right ? -1 : 1; // 내 부대가 전진하는 방향(화면 x)
     function sx(f) { return right ? r.x + r.w * (0.93 - 0.86 * f) : r.x + r.w * (0.07 + 0.86 * f); }
     var gy = r.y + r.h * 0.84;
-    var ih = Math.min(r.h * 0.34, r.w * 0.24);
-    var uh = ih * 0.6;
+    var ih = Math.min(r.h * 0.3, r.w * 0.21); // 대장 크기 (조금 작게 → 화면 끝에서 안 잘리게)
+    var uh = ih * 0.68;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
+    if (B.impactPre) B.impactPre(ctx); // 공격형 임팩트: 흔들림 · 줌 펀치 (battle_impact.js)
     // 입체 무대: 하늘 · 산 · 깊이 있는 땅 (battle_scene.js) + 최전선 빛의 장막
     var fx = sx(B.front), SC = B.scene;
     SC.back(ctx, r, t, bounce, right, fx);
@@ -281,7 +283,7 @@
     text(ctx, "⚔️", fx, SC.groundY(r, 0.25) - 12, 18, "#fff", false);
 
     // 대장: 이단(내 진영 끝) · 원귀 대장(상대 진영 끝)
-    var mx = sx(-0.01), ax = sx(1.01);
+    var mx = sx(0.05), ax = sx(0.95); // 화면 끝에서 안쪽으로
     // 이단: 획을 긋는 동안·공격 순간엔 부적을 치켜든 주술 명령 자세
     cmd = Math.max(0, cmd - 1 / 60);
     var casting = cmd > 0 || (S.debug && S.debug.isDrawing && S.debug.isDrawing());
@@ -360,7 +362,11 @@
     for (var b = bolts.length - 1; b >= 0; b--) {
       var bo = bolts[b];
       bo.life += 1 / 60;
-      if (bo.life >= bo.dur) { bolts.splice(b, 1); continue; }
+      if (bo.life >= bo.dur) {
+        if (bo.atk && B.impact) B.impact(bo.from ? ax : mx, gy - ih * 0.6, bo.color, bo.big);
+        bolts.splice(b, 1);
+        continue;
+      }
       if (bo.life < 0) continue;
       var k = bo.life / bo.dur;
       var s0 = bo.from ? B.me : B.ai;
@@ -368,11 +374,30 @@
       var x0 = sx(f0), x1 = bo.from ? ax : mx;
       var y0 = gy - uh * 0.6, y1 = gy - ih * 0.6;
       var x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * ih * 0.4;
-      ctx.fillStyle = bo.color;
+      if (bo.atk) { // 공격형: 일직선 베기 잔상
+        y = y0 + (y1 - y0) * k;
+        var tx0 = x0 + (x1 - x0) * Math.max(0, k - 0.45), ty0 = y0 + (y1 - y0) * Math.max(0, k - 0.45);
+        ctx.lineCap = "round";
+        ctx.shadowColor = bo.color;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = bo.color;
+        ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.shadowBlur = 0;
+        continue;
+      }
+      ctx.fillStyle = bo.color; // 마법형: 기운 구슬
       ctx.shadowColor = bo.color;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
       if (s0 === null) break;
@@ -416,6 +441,7 @@
       text(ctx, nu.text, nx, gy - ih * 0.9 - nu.life * 40, 17, nu.color);
       ctx.globalAlpha = 1;
     }
+    if (B.impactPost) B.impactPost(ctx, r);
     ctx.restore();
 
     // 위쪽: 체력 · 속성 · 릴

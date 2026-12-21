@@ -57,18 +57,27 @@
       g.connect(out);
       branches[id] = g;
     });
-    // 🔥 강렬하게
+    // 🔥 강렬하게 — 병렬 새츄레이션: 깨끗한 원음 + 중고역만 살짝 찌그러뜨린 소리를 섞음
+    //   (예전: 곡 전체를 세게 찌그러뜨려서 저음까지 뭉개짐 → 저음은 깨끗하게, 거친 맛은 250Hz 위만)
     var ws = c.createWaveShaper();
-    var curve = new Float32Array(1024);
-    for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; curve[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); }
+    var curve = new Float32Array(2048);
+    for (var i = 0; i < 2048; i++) { var x = i / 1024 - 1; curve[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); }
     ws.curve = curve;
-    ws.oversample = "2x";
+    ws.oversample = "4x";
+    var fireSum = c.createGain();
+    var dryF = c.createGain(), wetF = c.createGain();
+    dryF.gain.value = 0.85;
+    wetF.gain.value = 0.4;
+    link([inp, biquad(c, "lowshelf", 90, 4), dryF, fireSum]); // 원음 + 단단한 저음
+    link([inp, biquad(c, "highpass", 250, undefined, 0.7), ws, biquad(c, "lowpass", 7000, undefined, 0.7), wetF, fireSum]); // 거친 맛
     var comp = c.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 4;
+    comp.threshold.value = -14;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.02; // 북·킥의 '탁' 하는 앞머리는 살림
+    comp.release.value = 0.2;
     var mk = c.createGain();
-    mk.gain.value = 0.85;
-    link([inp, biquad(c, "lowshelf", 110, 6), ws, biquad(c, "highshelf", 3500, 3), comp, mk, branches.fire]);
+    mk.gain.value = 0.86;
+    link([fireSum, biquad(c, "peaking", 2500, 3, 0.8), comp, mk, branches.fire]); // 2.5kHz = 또렷함
     // ❄️ 차갑게
     var hp = link([inp, biquad(c, "highpass", 260, undefined, 0.7), biquad(c, "highshelf", 5000, 6)]);
     var dl = c.createDelay(1);

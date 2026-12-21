@@ -79,7 +79,7 @@
       up = '<span class="up' + (can ? " can" : "") + '" data-up="' + u + '">' + (max ? "MAX" : "⬆💠" + c.low + (c.boss ? " 🔶" + c.boss : "")) + "</span>";
     }
     return '<button class="party-card fc' + (pick >= 0 ? " on" : "") + (pick === 0 ? " lead" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
-      (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + '<em class="lv">Lv.' + lv + "</em>" + face + "<b>" + info.name + "</b>" +
+      (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + '<em class="lv">Lv.' + lv + "</em>" + face + "<b>" + (B.role ? B.ROLE_ICON[B.role(u)] : "") + info.name + "</b>" +
       (big ? up : "<small>🎵" + tr.title + "</small>") + "</button>";
   }
   function render() {
