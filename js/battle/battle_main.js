@@ -216,45 +216,48 @@
     var win = res === "win";
     lastWin = win;
     if (win) try { window.localStorage.setItem(WON_KEY, "1"); } catch (e) {}
-    var freed = win && SP && !window.GangsiSpirits.isWon(SP.id);
-    if (win && SP) window.GangsiSpirits.purify(SP.id);
-    // 부하 중 아직 동료가 아닌 하급 원귀 1명도 정화 → 합류
-    var joinLow = null;
-    if (win && SP) B.ai.pool.some(function (k) {
-      var id = k.slice(3);
-      if (k.indexOf("lw_") !== 0 || window.GangsiSpirits.lowWon().indexOf(id) >= 0) return false;
-      window.GangsiSpirits.purifyLow(id);
-      joinLow = B.UNITS[k].name;
-      return true;
-    });
+    var GS = window.GangsiSpirits;
+    var freed = win && SP && !SP.low && !GS.isWon(SP.id);
+    if (win && SP && !SP.low) GS.purify(SP.id);
+    // 펫: 이긴 판마다 낮은 확률(5% 미만)로 그 원귀가 펫이 된다
+    var petKey = SP ? (SP.low ? "lw_" : "ev_") + SP.id : "", petGot = false;
+    if (win && SP && !GS.isPet(petKey) && Math.random() < GS.PET_CHANCE) {
+      petGot = true;
+      if (SP.low) GS.purifyLow(SP.id); else GS.petBoss(SP.id);
+    }
     $("result-title").textContent = win ? (fromVillage ? "⚔️ 라이벌 격파!" : "⚔️ 승리!") : res === "draw" ? "🤝 무승부" : "패배…";
     var how = B.byHp ? "3페이즈 종료 · 남은 체력 판정" : win ? B.ai.commander + " 격파!" : "이단이 쓰러짐";
     var used = [1, 2, 3].map(function (ph) {
       var m = B.mainFeel(B.me, ph);
       return m ? B.ELEMENTS[m].icon : "·";
     }).join(" ");
-    var rows = [
-      ["결과", how],
-      ["남은 체력", "나 " + B.me.hp + " : " + B.ai.hp + " 상대"],
-      ["준 피해", B.me.stats.dmg],
-      ["🎰 릴 3개 맞춤", B.me.stats.triples + "번"],
-      ["군중제어 성공", B.me.stats.cc + "번"],
-      ["💿 느낌 바꾼 횟수", B.me.switches + "번 (페이즈별 " + used + ")"],
-      ["정확도", acc + "% (" + played + "획)"]
-    ];
-    // 정수 보상: 이기면 하급 정수(부하 수) + 대장 정수 1
+    // 결과 화면: 위(제목·원귀·승패 한 줄) / 보상 칩 / 기록 타일 6칸 — 가로·세로 모두 한 화면에
+    var gifts = [];
+    if (freed) gifts.push(["gold", "✨ 정화! " + SP.name + " → 동료"]);
     if (win && SP && B.growth) {
-      var gl = B.ai.pool.length, gb = 1;
+      var gl = SP.low ? 2 : B.ai.pool.length, gb = SP.low ? 0 : 1;  // 대장전: 하급(부하 수)+대장1, 하급전: 하급2
       B.growth.give(gl, gb);
-      rows.unshift(["🎁 정수 획득", "💠 하급 +" + gl + " · 🔶 대장 +" + gb]);
+      if (petGot) gifts.push(["gold", "🍀 펫 획득! " + SP.name]);
+      else if (!GS.isPet(petKey)) gifts.push(["dim", "🐾 펫 실패 (4%)"]);
+      gifts.push(["", "💠 하급 +" + gl + (gb ? " · 🔶 대장 +" + gb : "")]);
     }
-    if (joinLow) rows.unshift(["🤝 부하도 정화", joinLow + " → 마을 펫"]);
-    if (freed) rows.unshift(["✨ 정화!", SP.name + " → 동료 · 펫"]);
-    var html = (freed ? '<img src="' + window.GangsiSpirits.img(SP.id, "full") + '" alt="" style="height:150px;display:block;margin:0 auto 4px">' : "") +
-      '<div class="res-big">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + "</div>";
-    rows.forEach(function (r) {
-      html += '<div class="res-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
-    });
+    var tiles = [
+      ["남은 체력", B.me.hp + " : " + B.ai.hp],
+      ["준 피해", B.me.stats.dmg],
+      ["정확도", Math.round(acc) + "%"],
+      ["🎰 릴 3개", B.me.stats.triples + "번"],
+      ["군중제어", B.me.stats.cc + "번"],
+      ["💿 느낌", used]
+    ];
+    var face = SP ? SP.img(freed || petGot ? "full" : "portrait") : "";
+    $("result-hero").innerHTML = (face ? '<img class="rs-face' + (freed || petGot ? " big" : "") + '" src="' + face + '" alt="">' : "") +
+      '<div class="rs-res ' + res + '">' + (win ? "WIN" : res === "draw" ? "DRAW" : "LOSE") + '</div><div class="rs-how">' + how + "</div>";
+    var html = gifts.length ? '<div class="rs-gifts">' + gifts.map(function (g) {
+      return '<span class="rs-chip ' + g[0] + '">' + g[1] + "</span>";
+    }).join("") + "</div>" : "";
+    html += '<div class="rs-tiles">' + tiles.map(function (t) {
+      return '<div class="rs-tile"><b>' + t[1] + "</b><span>" + t[0] + "</span></div>";
+    }).join("") + "</div>";
     $("result-body").innerHTML = html;
     if (fromVillage || fromField) $("btn-village-back").classList.remove("hidden");
   };

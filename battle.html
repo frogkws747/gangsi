@@ -7,10 +7,11 @@
   <title>이단 강시 사무소 — 배틀 시험판</title>
   <link rel="stylesheet" href="./css/stage.css?v=7" />
   <link rel="stylesheet" href="./css/battle.css?v=6" />
+  <link rel="stylesheet" href="./css/battle_result.css?v=1" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21l";
+      var BUILD = "2026-12-21n";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -60,14 +61,23 @@
     </div>
   </section>
 
-  <section id="result-screen" class="screen hidden">
-    <h1 id="result-title">완주!</h1>
-    <div id="result-body"></div>
-        <button id="btn-village-back" class="big-btn village-btn hidden">🏘️ 마을로 돌아가기</button>
-    <button id="btn-retry" class="big-btn">↺ 다시 하기</button>
-    <div class="links">
-      <a href="./play.html">🎵 리듬게임</a>
-      <a href="./index.html?menu=1">← 메뉴</a>
+  <section id="result-screen" class="screen hidden rs">
+    <div class="rs-wrap">
+      <div class="rs-head">
+        <h1 id="result-title">완주!</h1>
+        <div id="result-hero"></div>
+      </div>
+      <div class="rs-side">
+        <div id="result-body"></div>
+        <div class="rs-btns">
+          <button id="btn-village-back" class="big-btn village-btn hidden">🏘️ 마을로</button>
+          <button id="btn-retry" class="big-btn">↺ 다시 하기</button>
+        </div>
+        <div class="links">
+          <a href="./play.html">🎵 리듬게임</a>
+          <a href="./index.html?menu=1">← 메뉴</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -92,12 +102,12 @@
   <script src="./js/stage/stage_neon.js?v=3"></script>
   <script src="./js/stage/stage_layout.js?v=5"></script>
   <script src="./js/battle/battle_rules.js?v=9"></script>
-  <script src="./js/data/spirits.js?v=2"></script>
-  <script src="./js/battle/battle_spirits.js?v=3"></script>
+  <script src="./js/data/spirits.js?v=3"></script>
+  <script src="./js/battle/battle_spirits.js?v=4"></script>
   <script src="./js/battle/battle_scene.js?v=1"></script>
   <script src="./js/battle/battle_field.js?v=14"></script>
   <script src="./js/battle/battle_feel.js?v=3"></script>
-  <script src="./js/battle/battle_main.js?v=12"></script>
+  <script src="./js/battle/battle_main.js?v=14"></script>
   <script src="./js/battle/battle_growth.js?v=1"></script>
   <script src="./js/stage/stage_board.js?v=11"></script>
   <script src="./js/stage/stage_zap.js?v=4"></script>

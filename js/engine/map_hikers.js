@@ -64,7 +64,8 @@
   var baseAdd = Pet.addItems;
   Pet.addItems = function (items, player, follower, dt) {
     var info = R.getInfo();
-    if (info.mapId === MAP) {
+    var T = M.engine.mapTime, night = T && T.isNight(); // 밤엔 등산객도 하산 (귀신만)
+    if (info.mapId === MAP && !night) {
       for (var i = 0; i < SCENES.length; i++) {
         var sc = SCENES[i];
         var close = Math.abs(info.col - sc.col) <= 2.5 && Math.abs(info.row - sc.row) <= 2.5;

@@ -27,16 +27,15 @@
 
   var params = new URLSearchParams(window.location.search);
   if (params.get("from") === "village") return; // 마을 라이벌전은 백도사
-  var sp = G.byId(params.get("spirit")) || G.next();
-  var expert = G.expert(sp) && S.SONG && S.SONG.id === sp.song;
-  B.spirit = sp;
-  B.spiritMinions = G.minions().map(function (l) { return "lw_" + l.id; }); // 이번 판 부하 3명
-  // 밤에 마을·산에서 만난 하급 원귀(?low=id)는 꼭 부하 맨 앞에
+  // 밤에 마을·산에서 만난 하급 원귀(?low=id)면 그 원귀 본인이 상대 (부하는 떠돌이 원귀들)
   var low = G.lowById(params.get("low"));
-  if (low) {
-    B.spiritLow = "lw_" + low.id;
-    B.spiritMinions = [B.spiritLow].concat(B.spiritMinions.filter(function (k) { return k !== B.spiritLow; })).slice(0, 3);
-  }
+  var sp = low ? { id: low.id, name: low.name, color: low.color, feel: "burn", skills: low.skills, low: true }
+    : G.byId(params.get("spirit")) || G.next();
+  sp.img = function (pose) { return sp.low ? G.lowImg(sp.id, pose) : G.img(sp.id, pose); };
+  var expert = !low && G.expert(sp) && S.SONG && S.SONG.id === sp.song;
+  B.spirit = sp;
+  if (low) B.spiritLow = "lw_" + low.id; // 내 파티에 있으면 빼고 다른 동료로
+  else B.spiritMinions = G.minions().map(function (l) { return "lw_" + l.id; }); // 대장전: 하급 원귀 3명이 부하
   B.spiritExpert = expert;
 
   var EASY = [["PERFECT", 0.12], ["GREAT", 0.28], ["GOOD", 0.32], ["MISS", 0.28]];
@@ -45,13 +44,14 @@
   B.spiritRule = function (first) {
     if (expert) return { myHp: 300, aiHp: 420, odds: HARD };
     if (first) return { myHp: 250, aiHp: 30, odds: EASY };
+    if (low) return { myHp: 300, aiHp: 60, odds: EASY };
     return { myHp: 300, aiHp: 90, odds: EASY };
   };
 
   var IMG = {};
   ["left", "right", "action", "action2"].forEach(function (p) {
     var im = new Image();
-    im.src = G.img(sp.id, p);
+    im.src = sp.img(p);
     IMG[p] = im;
   });
   function ok(i) { return i && i.complete && i.naturalWidth; }
@@ -59,10 +59,10 @@
   // 시작 화면: 오늘의 상대
   function $(id) { return document.getElementById(id); }
   if ($("battle-title")) {
-    $("battle-title").innerHTML = '<img src="' + G.img(sp.id, "portrait") + '" alt="" style="width:64px;height:64px;vertical-align:middle;' +
+    $("battle-title").innerHTML = '<img src="' + sp.img("portrait") + '" alt="" style="width:64px;height:64px;vertical-align:middle;' +
       'border-radius:50%;border:2px solid ' + sp.color + ';background:#1b1426;margin-right:8px">' + sp.name;
-    $("battle-sub").textContent = (expert ? "🔥 익스퍼트 · " : "🌱 쉬움 · ") + "원귀를 이기면 정화돼서 동료·펫이 돼요 (" +
-      G.won().length + "/" + G.LIST.length + " 정화)";
+    $("battle-sub").textContent = (expert ? "🔥 익스퍼트 · " : "🌱 쉬움 · ") + (low ? "하급 원귀 · 이기면 정수, 낮은 확률로 펫" :
+      "대장 원귀 · 이기면 정화돼서 동료 + 정수, 낮은 확률로 펫 (" + G.won().length + "/" + G.LIST.length + " 정화)");
   }
 
   var lastCmd = 0, count = 0, pose = "action";

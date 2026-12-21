@@ -68,14 +68,25 @@
     purify: function (id) {
       if (!byId(id)) return;
       var s = load();
-      if (s.won.indexOf(id) < 0) { s.won.push(id); s.order.push("ev_" + id); }
+      if (s.won.indexOf(id) < 0) s.won.push(id);
       save(s);
     },
+    // 펫 얻기 확률 (이긴 판마다 한 번 굴림). 5% 미만
+    PET_CHANCE: 0.04,
+    // 대장 원귀를 펫으로 (마을에서 따라다님)
+    petBoss: function (id) {
+      if (!byId(id)) return;
+      var s = load();
+      if (s.order.indexOf("ev_" + id) < 0) s.order.push("ev_" + id);
+      save(s);
+    },
+    isPet: function (key) { return load().order.indexOf(key) >= 0; },
     LOWER: LOWER,
     lowById: lowById,
     lowImg: function (id, pose) { return "./assets/chars/lw_" + id + "_" + pose + ".webp" + V; },
+    // 펫이 된 하급 원귀 (펫이 되면 밤 출몰에서 빠짐)
     lowWon: function () { return load().low.filter(lowById); },
-    purifyLow: function (id) {
+    purifyLow: function (id) { // = 하급 원귀를 펫으로
       if (!lowById(id)) return;
       var s = load();
       if (s.low.indexOf(id) < 0) { s.low.push(id); s.order.push("lw_" + id); }

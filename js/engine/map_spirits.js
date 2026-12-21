@@ -55,7 +55,25 @@
 
   // 지도에 세우기
   var baseAdd = Pet.addItems;
+  // 밤에는 사람(마을 주민)이 집에 들어가고 귀신만 돌아다닌다: 주민 NPC 를 숨기고 말도 안 걸리게 칸 밖으로 치움
+  // (펫·나비 퀘스트 강시·라이벌은 그대로)
+  var hidden = [];
+  function person(o) { return !/^(spirit_|pet_)/.test(String(o.id || "")); }
   Pet.addItems = function (items, player, follower, dt) {
+    baseAdd(items, player, follower, dt);
+    var night = isNight();
+    for (var n = items.length - 1; n >= 0; n--) {
+      var it = items[n];
+      if (it.kind !== "npc" || !person(it.obj)) continue;
+      if (night) {
+        if (it.obj._hc == null) { it.obj._hc = it.obj.col; it.obj._hr = it.obj.row; it.obj.col = it.obj.row = -99; hidden.push(it.obj); }
+        items.splice(n, 1);
+      }
+    }
+    if (!night && hidden.length) {
+      hidden.forEach(function (o) { o.col = o._hc; o.row = o._hr; o._hc = o._hr = null; });
+      hidden = [];
+    }
     var info = R.getInfo(), t = performance.now() / 1000;
     here(info).forEach(function (o, i) {
       o.near = Math.abs(info.col - o.col) <= 1 && Math.abs(info.row - o.row) <= 1;
@@ -65,7 +83,6 @@
       o.lift = Math.abs(Math.sin(t * 2 + i)) * 3;
       items.push({ kind: "npc", y: o.py, obj: o });
     });
-    baseAdd(items, player, follower, dt);
   };
 
   // ---------- 싸우기 창 ----------
