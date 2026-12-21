@@ -23,15 +23,35 @@
     { id: "bulgasal", name: "불가살이", color: "#ffa23a", feel: "fire", skills: ["쇠 부수기", "쇳물 포효"] },
     { id: "heuksaja", name: "흑사자", color: "#e0303a", feel: "ice", skills: ["쇠사슬 결박", "그림자 베기"] }
   ];
+  // 하급 원귀: 대장 원귀의 부하로 3명씩 나온다. 이기면 그중 1명이 정화돼서 동료 (그림 lw_<id>_*)
+  var LOWER = [
+    { id: "heukgwi", name: "흙귀", color: "#b48a5a", skills: ["삽 내리치기", "땅 울리기"] },
+    { id: "garodeung", name: "가로등 원귀", color: "#ffd84a", skills: ["가로등 번쩍", "빛 휘두르기"] },
+    { id: "deombul", name: "덤불귀", color: "#7fdc5a", skills: ["가시 채찍", "뿌리 묶기"] },
+    { id: "geomi", name: "거미 원귀", color: "#b37aff", skills: ["거미줄", "독 베기"] },
+    { id: "sigye", name: "낡은 시계 원귀", color: "#e0b45a", skills: ["시간 베기", "톱니 파동"] },
+    { id: "japangi", name: "자판기 원귀", color: "#ff5a4a", skills: ["캔 발사", "동전 폭발"] },
+    { id: "agwi", name: "배고픈 아귀", color: "#9aff6a", skills: ["냄비 휘두르기", "허기 돌진"] },
+    { id: "kkamagwi", name: "까마귀 원귀", color: "#9a7aff", skills: ["깃털 표창", "그림자 급강하"] },
+    { id: "jihasil", name: "지하실 원귀", color: "#c9b8ff", skills: ["쇠사슬 채찍", "녹슨 안개"] },
+    { id: "hwajang", name: "화장실 원귀", color: "#ff6a8a", skills: ["빨간 종이 파란 종이", "타일 냉기"] },
+    { id: "dokkaebul", name: "도깨비불 원귀", color: "#5aa8ff", skills: ["도깨비불 던지기", "불꽃 방망이"] },
+    { id: "mongdal", name: "몽달귀신", color: "#ff4a5a", skills: ["방망이 휘두르기", "원한 불꽃"] }
+  ];
   var KEY = "gangsi_spirits_v1";
   var V = "?v=1";
 
   function load() {
     try {
       var s = JSON.parse(window.localStorage.getItem(KEY) || "null");
-      if (s && s.won && s.won.length != null) return s;
+      if (s && s.won && s.won.length != null) { s.low = s.low || []; s.order = s.order || s.won.map(function (id) { return "ev_" + id; }); return s; }
     } catch (e) {}
-    return { won: [] };
+    return { won: [], low: [], order: [] };
+  }
+  function save(s) { try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function lowById(id) {
+    for (var i = 0; i < LOWER.length; i++) if (LOWER[i].id === id) return LOWER[i];
+    return null;
   }
   function byId(id) {
     for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];
@@ -48,8 +68,31 @@
     purify: function (id) {
       if (!byId(id)) return;
       var s = load();
-      if (s.won.indexOf(id) < 0) s.won.push(id);
-      try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+      if (s.won.indexOf(id) < 0) { s.won.push(id); s.order.push("ev_" + id); }
+      save(s);
+    },
+    LOWER: LOWER,
+    lowById: lowById,
+    lowImg: function (id, pose) { return "./assets/chars/lw_" + id + "_" + pose + ".webp" + V; },
+    lowWon: function () { return load().low.filter(lowById); },
+    purifyLow: function (id) {
+      if (!lowById(id)) return;
+      var s = load();
+      if (s.low.indexOf(id) < 0) { s.low.push(id); s.order.push("lw_" + id); }
+      save(s);
+    },
+    // 이번 판 부하 3명 (아직 동료가 아닌 하급 원귀를 먼저)
+    minions: function () {
+      var w = load().low, a = LOWER.filter(function (l) { return w.indexOf(l.id) < 0; }), b = LOWER.filter(function (l) { return w.indexOf(l.id) >= 0; });
+      function mix(x) { return x.map(function (v) { return [Math.random(), v]; }).sort(function (p, q) { return p[0] - q[0]; }).map(function (p) { return p[1]; }); }
+      return mix(a).concat(mix(b)).slice(0, 3);
+    },
+    // 마을에서 따라다닐 펫: 최근에 정화한 2명 { key: "ev_x" | "lw_y", name }
+    pets: function () {
+      return load().order.slice(-2).map(function (k) {
+        var low = k.indexOf("lw_") === 0, d = low ? lowById(k.slice(3)) : byId(k.slice(3));
+        return d ? { key: k, name: d.name } : null;
+      }).filter(Boolean);
     },
     // 다음 상대: 아직 정화 못 한 원귀를 순서대로. 다 정화했으면 돌아가며 다시
     next: function () {

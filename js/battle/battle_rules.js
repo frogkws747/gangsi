@@ -147,7 +147,8 @@
 
   function power(s) {
     var p = 6;
-    s.units.forEach(function (u) { p += UNITS[u.id].atk * u.lvl; });
+    // boost = 정수로 키운 동료 레벨 배율 (battle_growth.js, 내 쪽만)
+    s.units.forEach(function (u) { p += UNITS[u.id].atk * u.lvl * ((s.boost && s.boost[u.id]) || 1); });
     return p;
   }
 

@@ -2,6 +2,7 @@
  * 부적 대전 — 원귀 상대 (battle_spirits)
  * - 배틀마다 원귀·악귀 1마리가 상대 대장으로 나온다 (js/data/spirits.js 순서대로, 주소 ?spirit=id 로 고르기)
  * - 난이도: 그 원귀의 음원이 아직 없으면 쉬움, 음원이 나와서 그 곡으로 싸우면 익스퍼트
+ * - 부하: 하급 원귀 3명이 상대 부대로 나온다 (이기면 그중 1명도 정화돼서 동료)
  * - 이기면 정화 → 내 파티에 넣을 수 있는 동료가 되고, 마을에서는 펫으로 따라다닌다
  * - 상대 대장 그림: 평소엔 좌/우 그림, 공격할 때마다 기술 그림 2개를 번갈아 + 기술 이름
  * battle_rules.js 뒤, battle_field.js 앞에 불러온다 (field 가 동료 그림을 미리 불러오므로)
@@ -19,11 +20,23 @@
     B.UNITS[id] = { name: sp.name, tag: "정화한 원귀", atk: 5, theme: "ga", kind: "sprite", spr: "ev_" + id, icon: G.img(id, "portrait") };
   });
 
+  // 하급 원귀 = 그림 동료 (상대 부하로도 나오고, 정화하면 내 파티에도 넣을 수 있음)
+  G.LOWER.forEach(function (l) {
+    B.UNITS["lw_" + l.id] = { name: l.name, tag: "하급 원귀", atk: 5, theme: "ga", kind: "sprite", spr: "lw_" + l.id, icon: G.lowImg(l.id, "portrait") };
+  });
+
   var params = new URLSearchParams(window.location.search);
   if (params.get("from") === "village") return; // 마을 라이벌전은 백도사
   var sp = G.byId(params.get("spirit")) || G.next();
   var expert = G.expert(sp) && S.SONG && S.SONG.id === sp.song;
   B.spirit = sp;
+  B.spiritMinions = G.minions().map(function (l) { return "lw_" + l.id; }); // 이번 판 부하 3명
+  // 밤에 마을·산에서 만난 하급 원귀(?low=id)는 꼭 부하 맨 앞에
+  var low = G.lowById(params.get("low"));
+  if (low) {
+    B.spiritLow = "lw_" + low.id;
+    B.spiritMinions = [B.spiritLow].concat(B.spiritMinions.filter(function (k) { return k !== B.spiritLow; })).slice(0, 3);
+  }
   B.spiritExpert = expert;
 
   var EASY = [["PERFECT", 0.12], ["GREAT", 0.28], ["GOOD", 0.32], ["MISS", 0.28]];
