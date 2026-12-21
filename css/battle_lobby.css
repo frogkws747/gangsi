@@ -1,0 +1,62 @@
+/* 배틀 시작 화면 정리 — 세로: 위에서 아래로 / 가로: 왼쪽(상대·음악·느낌) 오른쪽(파티·시작) */
+#start-screen.bl { display: flex; padding: calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)); }
+#start-screen.bl.hidden { display: none; }
+.bl-wrap { margin: auto; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+.bl-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bl .setup-row { margin: 0; max-width: none; }
+.bl .setup-row > b { display: flex; align-items: baseline; gap: 6px; font-size: 13px; margin-bottom: 5px; }
+.bl .setup-row > b small { font-size: 11px; color: #a99fb8; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 상대 */
+.bl-foe { padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); }
+.bl #battle-title { font-size: 24px; margin: 0; }
+.bl #battle-title img { width: 46px !important; height: 46px !important; margin-right: 6px !important; }
+.bl #battle-sub { font-size: 12px; margin: 4px 0 0; color: #cabfa4; }
+
+/* 음악: 작은 알약 */
+.bl .main-pick { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 0; }
+.bl .main-lp { flex-direction: row; width: auto; padding: 6px 11px 6px 6px; gap: 6px; border-radius: 999px; }
+.bl .main-lp b { font-size: 12px; white-space: nowrap; }
+.bl .main-lp .disc { width: 20px; height: 20px; }
+.main-lock { align-self: center; font-size: 11px; color: #8a8098; }
+
+/* 느낌: 4칸 */
+.bl .feel-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; overflow: visible; padding: 0; }
+.bl .feel-chip { align-items: center; justify-content: center; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
+
+/* 파티: 고른 4명 + 바꾸기 */
+.bl .party-pick { display: grid; grid-template-columns: repeat(4, 1fr) 44px; gap: 5px; overflow: visible; padding: 0; }
+.bl .party-card { width: auto; opacity: 1; padding: 5px 2px 4px; }
+.bl .party-card .face { width: 48px; height: 48px; }
+.bl .party-card b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.party-card .lv { position: absolute; right: 4px; top: 2px; font: 900 10px sans-serif; font-style: normal; color: #ffd457; }
+.party-card .up { display: block; margin: 3px 3px 0; padding: 3px 0; border-radius: 7px; font-size: 10px; font-weight: 800; background: rgba(255, 255, 255, 0.06); color: #8a8098; }
+.party-card .up.can { background: rgba(127, 224, 255, 0.2); color: #bfefff; box-shadow: 0 0 0 1px rgba(127, 224, 255, 0.5); }
+.party-card.pop { animation: growpop 0.5s; }
+@keyframes growpop { 40% { transform: scale(1.1); } }
+.party-edit { border-radius: 12px; border: 1px dashed rgba(255, 212, 87, 0.5); background: rgba(255, 212, 87, 0.06); color: #ffd457; font-size: 11px; font-weight: 800; }
+.ess { margin-left: auto; font-size: 12px; color: #bfefff; font-weight: 800; white-space: nowrap; }
+.bl .synergy-note { margin: 5px 0 0; font-size: 12px; text-align: left; }
+
+/* 시작 */
+.bl-go { display: flex; gap: 8px; }
+.bl .bl-go .hand-btn { flex: 0 0 auto; margin: 0; padding: 0 14px; font-size: 13px; border-radius: 16px; }
+.bl .bl-go .big-btn { flex: 1; margin: 0; max-width: none; }
+.bl .status { margin: 0; font-size: 12px; min-height: 16px; }
+.bl .links { margin: 0; }
+.bl .links a { padding: 4px; font-size: 13px; }
+
+/* 바꾸기 창 */
+.bl-sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; justify-content: center; }
+.bl-sheet-box { width: 100%; max-width: 640px; max-height: 86vh; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #1d1526; color: #fbf4e2; }
+.bl-sheet-box > b { font-size: 15px; color: #ffd457; text-align: left; }
+.bl-sheet-box > b small { font-size: 11px; color: #a99fb8; font-weight: 600; }
+.party-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; overflow-y: auto; }
+.party-all .party-card { width: auto; }
+.bl-sheet .big-btn { padding: 12px; font-size: 17px; max-width: none; }
+
+/* 가로 화면 */
+body.land .bl-wrap { flex-direction: row; align-items: center; max-width: 860px; gap: 18px; }
+body.land .bl-col { flex: 1; }
+body.land #start-screen.bl .bl-go .big-btn { display: block; min-width: 0; }
+body.land #start-screen.bl .bl-go .hand-btn { display: block; }

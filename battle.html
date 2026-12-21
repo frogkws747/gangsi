@@ -8,10 +8,11 @@
   <link rel="stylesheet" href="./css/stage.css?v=7" />
   <link rel="stylesheet" href="./css/battle.css?v=6" />
   <link rel="stylesheet" href="./css/battle_result.css?v=1" />
+  <link rel="stylesheet" href="./css/battle_lobby.css?v=1" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21n";
+      var BUILD = "2026-12-21o";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -42,24 +43,42 @@
     <button id="btn-swap" class="mini-btn swap-btn" aria-label="좌우 바꾸기">↔</button>
   </header>
 
-  <section id="start-screen" class="screen">
-    <p class="eyebrow">이단 강시 사무소 · 시험판</p>
-    <h1 id="battle-title" class="song-title">⚔️ 부적 대전</h1>
-    <p id="battle-sub" class="song">이단(대장) 앞의 내 부대 vs 원귀 부대 · 3페이즈 · 끝나면 남은 체력으로 판정</p>
-    <div class="setup-row"><b>💿 메인 음악</b><div id="main-pick" class="main-pick"></div></div>
-    <div class="setup-row"><b>👥 내 파티 <small id="party-count"></small></b><div id="party-list" class="party-pick"></div></div>
-    <p id="synergy-note" class="synergy-note"></p>
-    <div class="setup-row"><b>🎚 시작 느낌</b><div id="feel-pick" class="feel-pick"></div></div>
-    <p class="how small-how">배틀 중에 전장 아래 <b>LP판을 옆으로 밀면</b> 같은 음악의 느낌이 바뀌어요 (다음 박에 적용, PC: 1~4 키). 느낌 = 공격 속성!</p>
-    <button id="btn-hand" class="hand-btn">✋ 오른손: 부적판 오른쪽  ↔ 바꾸기</button>
-    <p class="rotate-tip">📱 세로는 위 영상 · 아래 부적판, <b>가로로</b> 돌리면 좌우로 나뉘어요!</p>
-    <button id="btn-start" class="big-btn">▶ 시작</button>
-    <p id="load-status" class="status">음악 불러오는 중…</p>
-    <div class="links">
-      <a href="./play.html">🎵 리듬게임</a>
-      <a href="./index.html?menu=1">← 메뉴</a>
+  <section id="start-screen" class="screen bl">
+    <div class="bl-wrap">
+      <div class="bl-col">
+        <div class="bl-foe">
+          <h1 id="battle-title" class="song-title">⚔️ 부적 대전</h1>
+          <p id="battle-sub" class="song">이단(대장) 앞의 내 부대 vs 원귀 부대 · 3페이즈 · 끝나면 남은 체력으로 판정</p>
+        </div>
+        <div class="setup-row"><b>💿 음악</b><div id="main-pick" class="main-pick"></div></div>
+        <div class="setup-row"><b>🎚 시작 느낌 <small id="feel-desc"></small></b><div id="feel-pick" class="feel-pick"></div></div>
+      </div>
+      <div class="bl-col">
+        <div class="setup-row">
+          <b>👥 내 파티 <small id="party-count"></small><span id="ess-count" class="ess"></span></b>
+          <div id="party-list" class="party-pick"></div>
+          <p id="synergy-note" class="synergy-note"></p>
+        </div>
+        <div class="bl-go">
+          <button id="btn-hand" class="hand-btn" data-short="1">✋ 오른손 ↔</button>
+          <button id="btn-start" class="big-btn">▶ 시작</button>
+        </div>
+        <p id="load-status" class="status">음악 불러오는 중…</p>
+        <div class="links">
+          <a href="./play.html">🎵 리듬게임</a>
+          <a href="./index.html?menu=1">← 메뉴</a>
+        </div>
+      </div>
     </div>
   </section>
+
+  <div id="party-sheet" class="bl-sheet hidden">
+    <div class="bl-sheet-box">
+      <b>👥 동료 고르기 <small>누르면 1번 자리에 들어가요 (4명)</small></b>
+      <div id="party-all" class="party-all"></div>
+      <button id="btn-party-done" class="big-btn">완료</button>
+    </div>
+  </div>
 
   <section id="result-screen" class="screen hidden rs">
     <div class="rs-wrap">
@@ -100,15 +119,15 @@
   <script src="./js/stage/stage_clips.js?v=4"></script>
   <script src="./js/stage/stage_stems.js?v=1"></script>
   <script src="./js/stage/stage_neon.js?v=3"></script>
-  <script src="./js/stage/stage_layout.js?v=5"></script>
+  <script src="./js/stage/stage_layout.js?v=6"></script>
   <script src="./js/battle/battle_rules.js?v=9"></script>
   <script src="./js/data/spirits.js?v=3"></script>
   <script src="./js/battle/battle_spirits.js?v=4"></script>
   <script src="./js/battle/battle_scene.js?v=1"></script>
   <script src="./js/battle/battle_field.js?v=14"></script>
   <script src="./js/battle/battle_feel.js?v=3"></script>
-  <script src="./js/battle/battle_main.js?v=14"></script>
-  <script src="./js/battle/battle_growth.js?v=1"></script>
+  <script src="./js/battle/battle_main.js?v=15"></script>
+  <script src="./js/battle/battle_growth.js?v=2"></script>
   <script src="./js/stage/stage_board.js?v=11"></script>
   <script src="./js/stage/stage_zap.js?v=4"></script>
   <script src="./js/stage/stage_hitfx.js?v=8"></script>

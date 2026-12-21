@@ -67,35 +67,47 @@
   // ---------- 시작 화면 ----------
   function save() { try { window.localStorage.setItem(KEY, JSON.stringify(setup)); } catch (err) {} }
 
+  // 시작 화면: 고른 4명만 크게 + 레벨업 버튼, 바꾸기는 아래에서 올라오는 창에서
+  function card(u, big) {
+    var info = B.UNITS[u], tr = B.track(info.theme), pick = MY_POOL.indexOf(u);
+    var fan = pick >= 0 && tr.id === setup.main, G = B.growth, lv = G ? G.lv(u) : 1;
+    var face = info.icon ? '<span class="face" style="background-image:url(' + info.icon + ')"></span>'
+      : '<span class="face ghost" style="--c:' + info.color + '"></span>';
+    var up = "";
+    if (big && G) {
+      var g = G.get(), c = G.cost(lv), max = lv >= 10, can = !max && g.low >= c.low && g.boss >= c.boss;
+      up = '<span class="up' + (can ? " can" : "") + '" data-up="' + u + '">' + (max ? "MAX" : "⬆ 💠" + c.low + (c.boss ? " 🔶" + c.boss : "")) + "</span>";
+    }
+    return '<button class="party-card' + (pick >= 0 ? " on" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
+      (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + '<em class="lv">Lv.' + lv + "</em>" + face + "<b>" + info.name + "</b>" +
+      (big ? up : "<small>🎵" + tr.title + "</small>") + "</button>";
+  }
   function render() {
     var main = B.track(setup.main);
-    // 고른 4명을 앞에, 나머지는 뒤에
-    var order = MY_POOL.concat(ROSTER.filter(function (u) { return MY_POOL.indexOf(u) < 0; }));
-    $("party-list").innerHTML = order.map(function (u) {
-      var info = B.UNITS[u], tr = B.track(info.theme);
-      var pick = MY_POOL.indexOf(u), fan = pick >= 0 && tr.id === setup.main;
-      var face = info.icon ? '<span class="face" style="background-image:url(' + info.icon + ')"></span>'
-        : '<span class="face ghost" style="--c:' + info.color + '"></span>';
-      return '<button class="party-card' + (pick >= 0 ? " on" : "") + (fan ? " fan-on" : "") + '" data-id="' + u + '">' +
-        (pick >= 0 ? "<i>" + (pick + 1) + "</i>" : "") + face + "<b>" + info.name + "</b><small>🎵" + tr.title + (fan ? " ✨" : "") +
-        "</small></button>";
-    }).join("");
-    $("party-count").textContent = "(" + PARTY_SIZE + "명 · 눌러서 바꾸기)";
-    $("main-pick").innerHTML = B.TRACKS.map(function (tr) {
-      return '<button class="main-lp' + (tr.id === setup.main ? " on" : "") + (tr.locked ? " locked" : "") + '" data-id="' + tr.id + '"' +
-        (tr.locked ? " disabled" : "") + '><span class="disc"></span><b>' + (tr.locked ? "🔒 " : "") + tr.title + "</b><small>" +
-        (tr.locked ? "동료의 곡을 구하면 열려요" : tr.genre) + "</small></button>";
-    }).join("");
-    $("feel-pick").innerHTML = B.FEELS.map(function (id, i) {
+    $("party-list").innerHTML = MY_POOL.map(function (u) { return card(u, true); }).join("") +
+      '<button class="party-edit" id="btn-party-edit">✏️<br>교체</button>';
+    $("party-all").innerHTML = MY_POOL.concat(ROSTER.filter(function (u) { return MY_POOL.indexOf(u) < 0 && u !== B.spiritLow; }))
+      .map(function (u) { return card(u, false); }).join("");
+    var g = B.growth ? B.growth.get() : null;
+    $("ess-count").textContent = g ? "💠 " + g.low + "  🔶 " + g.boss : "";
+    var open = B.TRACKS.filter(function (tr) { return !tr.locked; }), locked = B.TRACKS.length - open.length;
+    $("main-pick").innerHTML = open.map(function (tr) {
+      return '<button class="main-lp' + (tr.id === setup.main ? " on" : "") + '" data-id="' + tr.id + '"><span class="disc"></span><b>' +
+        tr.title + "</b></button>";
+    }).join("") + (locked ? '<span class="main-lock">🔒 ' + locked + "곡 · 동료 곡을 구하면 열려요</span>" : "");
+    $("feel-pick").innerHTML = B.FEELS.map(function (id) {
       var e = B.ELEMENTS[id];
       return '<button class="feel-chip' + (setup.feel === id ? " on" : "") + '" data-el="' + id + '" style="--c:' + e.color + '">' +
-        e.icon + " " + e.feel + "<small>" + e.name + " · " + e.desc + "</small></button>";
+        e.icon + " " + e.feel + "</button>";
     }).join("");
-    var fans = MY_POOL.filter(function (u) { return B.UNITS[u].theme === main.id; }).map(function (u) { return B.UNITS[u].name; });
+    var fe = B.ELEMENTS[setup.feel];
+    $("feel-desc").textContent = fe ? fe.name + " · " + fe.desc : "";
+    var fans = MY_POOL.filter(function (u) { return B.UNITS[u].theme === main.id; });
     $("synergy-note").textContent = fans.length
-      ? "✨ " + fans.join("·") + "의 곡! 강렬·애절 = 공격력 +" + fans.length * 20 + "%, 차갑게·느긋 = 군중제어 ↑"
-      : "메인 음악이 파티 동료의 곡이면 시너지가 생겨요";
+      ? "✨ 음악 시너지 " + fans.length + "명 · 공격 +" + Math.min(2, fans.length) * 20 + "%"
+      : "음악이 파티 동료의 곡이면 시너지가 생겨요";
   }
+  B.lobbyRender = render;
   $("main-pick").addEventListener("click", function (e) {
     var b = e.target.closest(".main-lp");
     if (!b || b.disabled) return;
@@ -105,8 +117,22 @@
     if (tr.song && tr.song !== S.SONG.id) return window.location.reload(); // 곡이 바뀌면 새로 불러옴
     render();
   });
-  // 파티 고르기: 안 고른 동료를 누르면 맨 앞(1번)에 들어가고 맨 뒤 동료가 빠짐. 고른 동료를 누르면 1번으로
+  // 파티 카드: ⬆ = 레벨업, 그 밖 = 바꾸기 창 열기
   $("party-list").addEventListener("click", function (e) {
+    var up = e.target.closest("[data-up]");
+    if (up) {
+      if (B.growth && B.growth.up(up.dataset.up)) {
+        try { if (L.sfx && L.sfx.tick) L.sfx.tick(8); } catch (err) {}
+        render();
+        var c = $("party-list").querySelector('[data-id="' + up.dataset.up + '"]');
+        if (c) c.classList.add("pop");
+      }
+      return;
+    }
+    if (e.target.closest(".party-card, .party-edit")) $("party-sheet").classList.remove("hidden");
+  });
+  // 바꾸기 창: 안 고른 동료를 누르면 1번에 들어가고 맨 뒤 동료가 빠짐. 고른 동료를 누르면 1번으로
+  $("party-all").addEventListener("click", function (e) {
     var b = e.target.closest(".party-card");
     if (!b) return;
     var id = b.dataset.id, at = MY_POOL.indexOf(id);
@@ -116,8 +142,10 @@
     setup.party = MY_POOL;
     save();
     render();
-    $("party-list").scrollLeft = 0;
+    $("party-all").scrollTop = 0;
   });
+  $("btn-party-done").addEventListener("click", function () { $("party-sheet").classList.add("hidden"); });
+  $("party-sheet").addEventListener("click", function (e) { if (e.target === this) this.classList.add("hidden"); });
   $("feel-pick").addEventListener("click", function (e) {
     var b = e.target.closest(".feel-chip");
     if (!b) return;

@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="./css/style.css?v=14" />
   <link rel="stylesheet" href="./css/pet.css?v=6" />
   <link rel="stylesheet" href="./css/song_select.css?v=8" />
+  <link rel="stylesheet" href="./css/menu_land.css?v=1" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21n";
+      var BUILD = "2026-12-21o";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -64,6 +65,7 @@
 
     <section id="title-screen" class="overlay-screen">
       <div class="title-card">
+        <div class="tc-left">
         <img class="title-hero" src="./assets/chars/kim_idan_portrait.webp?v=1" alt="주인공 김이단" />
         <p class="eyebrow">힙합 도사 리듬 액션</p>
         <h1>이단 강시 사무소<br /><span>비트에 맞춰 부적을 긋고, 강시의 한을 털어라!</span></h1>
@@ -72,6 +74,8 @@
           <button id="btn-play" type="button" class="btn-primary btn-play">▶ 플레이</button>
           <p id="play-desc" class="diff-desc play-desc"></p>
         </div>
+        </div>
+        <div class="tc-right">
 
         <div class="selector-group shelf-group">
           <label class="group-label">💿 음악 저장고 <span id="shelf-count" class="shelf-count"></span></label>
@@ -85,6 +89,7 @@
           <div class="toggle-row">
             <button id="btn-mute" type="button" class="btn-ghost">🔊 소리 켜짐</button>
           </div>
+        </div>
         </div>
 
         <details class="old-mode">
