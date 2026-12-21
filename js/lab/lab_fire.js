@@ -103,6 +103,7 @@
     // ok: 성공 여부, label: { text, sub, color, scale } (없으면 글씨 없이 불만)
     end: function (ok, label) {
       var ideal = cur ? cur.ideal : null;
+      L.fire.hurry(); // 새 획이 타면 이전 획 불씨는 빠르게 꺼짐
       if (cur) {
         var userLen = L.pathLength(cur.user);
         if (ok) {
@@ -119,6 +120,10 @@
     },
     cancel: function () {
       cur = null;
+    },
+    // 다음 획이 나오면 남아 타던 획을 3.5배 빠르게 끔
+    hurry: function () {
+      for (var i = 0; i < trails.length; i++) trails[i].quick = true;
     },
     text: function (label, x, y) {
       texts.push({
@@ -162,7 +167,7 @@
     }
     for (i = trails.length - 1; i >= 0; i--) {
       var tr = trails[i];
-      tr.t += dt;
+      tr.t += dt * (tr.quick ? 3.5 : 1);
       if (tr.mode === "finish") {
         tr.front = Math.min(tr.len, tr.front + Math.max(tr.len * 6, 900) * dt);
         if (tr.front >= tr.len) {

@@ -633,6 +633,7 @@
     if (mode === "playing") {
       var n = currentNote();
       if (n && t >= n.t0 - 1.5 * BEAT - 0.25) {
+        if (n !== S._hurried) { S._hurried = n; fx.hurry(); L.fire.hurry(); } // 다음 안내선이 뜨면 이전 획 자국 빨리 지움
         var nxt = chart.notes[cur + 1];
         if (nxt && nxt.section === n.section && nxt.t0 - t < 2 * BEAT) drawGuide(nxt, t, 0.35, false);
         drawGuide(n, t, 1, true);
