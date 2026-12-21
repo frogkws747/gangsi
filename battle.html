@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#120d16" />
   <title>이단 강시 사무소 — 배틀 시험판</title>
-  <link rel="stylesheet" href="./css/stage.css?v=6" />
+  <link rel="stylesheet" href="./css/stage.css?v=7" />
   <link rel="stylesheet" href="./css/battle.css?v=6" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21h";
+      var BUILD = "2026-12-21i";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -51,7 +51,7 @@
     <div class="setup-row"><b>🎚 시작 느낌</b><div id="feel-pick" class="feel-pick"></div></div>
     <p class="how small-how">배틀 중에 전장 아래 <b>LP판을 옆으로 밀면</b> 같은 음악의 느낌이 바뀌어요 (다음 박에 적용, PC: 1~4 키). 느낌 = 공격 속성!</p>
     <button id="btn-hand" class="hand-btn">✋ 오른손: 부적판 오른쪽  ↔ 바꾸기</button>
-    <p class="rotate-tip">📱 폰을 <b>가로로</b> 돌리면 한쪽은 춤추는 강시, 한쪽은 부적판!</p>
+    <p class="rotate-tip">📱 세로는 위 영상 · 아래 부적판, <b>가로로</b> 돌리면 좌우로 나뉘어요!</p>
     <button id="btn-start" class="big-btn">▶ 시작</button>
     <p id="load-status" class="status">음악 불러오는 중…</p>
     <div class="links">
@@ -80,7 +80,7 @@
   <script src="./js/lab/lab_judge.js?v=5"></script>
   <script src="./js/lab/lab_fx.js?v=7"></script>
   <script src="./js/lab/lab_fx2.js?v=6"></script>
-  <script src="./js/lab/lab_fire.js?v=10"></script>
+  <script src="./js/lab/lab_fire.js?v=11"></script>
   <script src="./js/stage/stage_chart.js?v=12"></script>
   <script src="./js/stage/stage_song_nabi.js?v=7"></script>
   <script src="./js/stage/stage_song_hwarang.js?v=8"></script>
@@ -90,15 +90,16 @@
   <script src="./js/stage/stage_clips.js?v=4"></script>
   <script src="./js/stage/stage_stems.js?v=1"></script>
   <script src="./js/stage/stage_neon.js?v=3"></script>
-  <script src="./js/stage/stage_layout.js?v=3"></script>
-  <script src="./js/battle/battle_rules.js?v=7"></script>
-  <script src="./js/battle/battle_field.js?v=9"></script>
+  <script src="./js/stage/stage_layout.js?v=5"></script>
+  <script src="./js/battle/battle_rules.js?v=8"></script>
+  <script src="./js/battle/battle_scene.js?v=1"></script>
+  <script src="./js/battle/battle_field.js?v=12"></script>
   <script src="./js/battle/battle_feel.js?v=3"></script>
-  <script src="./js/battle/battle_main.js?v=6"></script>
-  <script src="./js/stage/stage_board.js?v=10"></script>
+  <script src="./js/battle/battle_main.js?v=7"></script>
+  <script src="./js/stage/stage_board.js?v=11"></script>
   <script src="./js/stage/stage_zap.js?v=4"></script>
   <script src="./js/stage/stage_hitfx.js?v=8"></script>
-  <script src="./js/stage/stage_main.js?v=19"></script>
+  <script src="./js/stage/stage_main.js?v=20"></script>
   <script src="./js/stage/stage_gauge.js?v=2"></script>
   <script src="./js/stage/stage_haptic.js?v=2"></script>
   <script src="./js/stage/stage_guard.js?v=1"></script>

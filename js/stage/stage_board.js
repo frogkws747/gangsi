@@ -104,9 +104,10 @@
       hook();
       if (!board.ready) return false;
       ctx.save();
-      if (o.lay.land) { // 그리는 쪽 반 화면 전체
-        var hx = o.lay.dance.x === 0 ? o.lay.dance.w : 0, hw = o.w - o.lay.dance.w;
-        var bx = (hx - o.offX) / o.scale, by = -o.offY / o.scale - o.dy, bw = hw / o.scale, bh = o.h / o.scale;
+      if (o.lay.land || o.lay.split) { // 그리는 쪽 반 화면 전체 (가로 = 옆 반, 세로 = 아래 반)
+        var hx = o.lay.split ? 0 : o.lay.dance.x === 0 ? o.lay.dance.w : 0, hw = o.lay.split ? o.w : o.w - o.lay.dance.w;
+        var hy = o.lay.split ? o.lay.dance.h : 0;
+        var bx = (hx - o.offX) / o.scale, by = (hy - o.offY) / o.scale - o.dy, bw = hw / o.scale, bh = (o.h - hy) / o.scale;
         ctx.fillStyle = "#111013";
         ctx.fillRect(bx, by, bw, bh);
         nine(ctx, board.img, bx, by, bw, bh, Math.min(bw, bh) * 0.17);

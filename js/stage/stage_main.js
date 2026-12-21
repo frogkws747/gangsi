@@ -504,12 +504,12 @@
     ctx.fillRect(0, 0, viewW, viewH);
     if (mode !== "playing") return;
     if (S.arena) S.arena.draw(ctx, t, arenaRect(), bounce);
-    else S.neon.draw(ctx, t, lay.dance.w, viewH, bounce, lay.dance.x);
+    else S.neon.draw(ctx, t, lay.dance.w, lay.dance.h || viewH, bounce, lay.dance.x); // 세로는 위 반에만
   }
 
   // 배틀 무대 자리(화면 px): 가로 = 강시 쪽 반, 세로 = 부적판 위쪽
   function arenaRect() {
-    if (lay.land) return { x: lay.dance.x, y: 0, w: lay.dance.w, h: viewH };
+    if (lay.land || lay.split) return { x: lay.dance.x, y: 0, w: lay.dance.w, h: lay.dance.h || viewH };
     return { x: 0, y: 0, w: viewW, h: Math.max(200, offY + (225 + PAPER_DY) * scale) };
   }
 
@@ -642,7 +642,7 @@
         ctx.textAlign = "center";
         ctx.font = "700 18px sans-serif";
         ctx.fillStyle = "#fbf4e2";
-        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land ? 196 : 252);
+        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land || lay.split ? 196 : 252);
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);

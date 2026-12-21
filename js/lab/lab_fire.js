@@ -128,7 +128,7 @@
     text: function (label, x, y) {
       texts.push({
         text: label.text, sub: label.sub || "", scale: label.scale || 1,
-        x: L.clamp(x, 130, 410), y: L.clamp(y - 40, 150, 820), tx: 270, ty: 300,
+        x: L.clamp(x, 130, 410), y: L.clamp(y - 40, 150, 820), tx: 270, ty: L.fire.textTY != null ? L.fire.textTY : 300, // 세로 반반 화면은 위 영상 칸으로
         life: 0, max: 1.05
       });
       if (texts.length > 3) texts.shift();

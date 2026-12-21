@@ -96,17 +96,18 @@
     return TRACKS[0];
   };
 
-  function side(name, pool, main, feel, commander) {
+  function side(name, pool, main, feel, commander, hp) {
+    hp = hp || HP;
     return {
-      name: name, commander: commander, hp: HP, pool: pool, main: main, feel: feel, usage: {}, switches: 0,
+      name: name, commander: commander, hp: hp, max: hp, pool: pool, main: main, feel: feel, usage: {}, switches: 0,
       units: [], reels: [pool[0], pool[1], pool[2 % pool.length]],
       slowUntil: 0, burnUntil: 0, sleep: 0, spin: 0, act: 0, hurt: 0, stats: { dmg: 0, hits: 0, triples: 0, cc: 0 }
     };
   }
 
   B.setup = function (opt) {
-    B.me = side("나", opt.myPool, opt.myMain, opt.myFeel || "fire", "김이단");
-    B.ai = side("상대", opt.aiPool, opt.aiMain, opt.aiFeel || "ice", opt.aiName || "원귀 대장");
+    B.me = side("나", opt.myPool, opt.myMain, opt.myFeel || "fire", "김이단", opt.myHp);
+    B.ai = side("상대", opt.aiPool, opt.aiMain, opt.aiFeel || "ice", opt.aiName || "원귀 대장", opt.aiHp);
     if (opt.aiOdds) AI_ODDS = opt.aiOdds;
     B.me.foe = B.ai;
     B.ai.foe = B.me;
@@ -215,7 +216,7 @@
     if (el === ELEMENTS.burn) foe.burnUntil = B.t + 3 + fans; // 메인곡이면 화상이 더 오래
     if (el === ELEMENTS.sleep && foe.sleep === 0 && B.rand() < 0.22 + 0.12 * fans) { foe.sleep = 1; s.stats.cc++; B.events.push({ type: "sleep", side: foe }); }
     // 미미: 3개 맞으면 대장 회복
-    if (triple && UNITS[reels[0]].heal) s.hp = Math.min(HP, s.hp + UNITS[reels[0]].heal * 5);
+    if (triple && UNITS[reels[0]].heal) s.hp = Math.min(s.max || HP, s.hp + UNITS[reels[0]].heal * 5);
     B.events.push({ type: "attack", side: s, el: s.feel, triple: triple, dmg: dmg, fans: fans });
   };
 

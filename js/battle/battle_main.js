@@ -136,7 +136,11 @@
   S.arena = {
     reset: function (chart) {
       chartRef = chart;
+      // 첫 배틀(아직 한 번도 못 이김): 상대 체력 30 · 내 체력 250 → 누구나 통과. 한 번 이기면 원래대로 300 : 300
+      var first = true;
+      try { first = window.localStorage.getItem(WON_KEY) !== "1"; } catch (e) {}
       B.setup({
+        myHp: first ? 250 : 300, aiHp: first ? 30 : 300,
         myPool: MY_POOL, myMain: setup.main, myFeel: setup.feel,
         aiPool: AI_POOL, aiMain: "ga", aiFeel: AI_PLAN[1],
         aiName: fromVillage ? "백도사" : "원귀 대장",
@@ -176,7 +180,7 @@
     }
   };
 
-  var lastWin = false;
+  var lastWin = false, WON_KEY = "gangsi_battle_won_v1";
   S.onFinish = function () {
     var c = S.debug.getCounts();
     var played = c.PERFECT + c.GREAT + c.GOOD + c.MISS;
@@ -184,6 +188,7 @@
     var res = B.judgeEnd();
     var win = res === "win";
     lastWin = win;
+    if (win) try { window.localStorage.setItem(WON_KEY, "1"); } catch (e) {}
     $("result-title").textContent = win ? (fromVillage ? "⚔️ 라이벌 격파!" : "⚔️ 승리!") : res === "draw" ? "🤝 무승부" : "패배…";
     var how = B.byHp ? "3페이즈 종료 · 남은 체력 판정" : win ? B.ai.commander + " 격파!" : "이단이 쓰러짐";
     var used = [1, 2, 3].map(function (ph) {
