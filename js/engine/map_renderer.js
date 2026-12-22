@@ -147,7 +147,10 @@
   }
   function updatePlayer(dt) {
     if (player.step) {
-      if (advance(player, dt)) onArrive();
+      var ox = player.px, oy = player.py;
+      var arrived = advance(player, dt);
+      player.walk += Math.abs(player.px - ox) + Math.abs(player.py - oy); // 걸은 거리 → 걸음 고리
+      if (arrived) onArrive();
       return;
     }
     if (player.path.length) {
@@ -313,8 +316,14 @@
     ctx.ellipse(sx, sy - 2, rx, rx * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  var WALK_CYCLE_PX = 85; // 걷기 그림 한 바퀴(두 걸음)에 걷는 거리(논리 픽셀) = 한 칸. 보폭에 맞춰 발이 덜 미끄러지게
   function drawKim(ctx, sx, sy, facing, moving) {
     var KS = window.Moshan.engine.kimSprites;
+    if (KS && moving && (facing === "right" || facing === "left")) {
+      var n = KS.walkFrames;
+      var wf = "walk_right_" + (Math.floor(player.walk / WALK_CYCLE_PX * n) % n);
+      if (KS.has(wf) && KS.draw(ctx, wf, sx, sy + 4, 104, { flip: facing === "left" })) return;
+    }
     if (KS) {
       var ph = time * 13;
       var hop = moving ? Math.abs(Math.sin(ph)) * 4 : Math.sin(time * 2.2) * 0.8; // 걸음 통통 / 서 있으면 숨쉬기
