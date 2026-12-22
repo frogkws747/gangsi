@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#120d16" />
   <title>이단 강시 사무소 — 배틀 시험판</title>
-  <link rel="stylesheet" href="./css/stage.css?v=7" />
+  <link rel="stylesheet" href="./css/stage.css?v=8" />
   <link rel="stylesheet" href="./css/battle.css?v=6" />
   <link rel="stylesheet" href="./css/battle_result.css?v=3" />
   <link rel="stylesheet" href="./css/battle_lobby.css?v=3" />
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-21z";
+      var BUILD = "2026-12-22a";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -114,6 +114,7 @@
   <script src="./js/stage/stage_song_nabi.js?v=7"></script>
   <script src="./js/stage/stage_song_hwarang.js?v=8"></script>
   <script src="./js/stage/stage_beats.js?v=6"></script>
+  <script src="./js/stage/stage_tap.js?v=1"></script>
   <script src="./js/stage/stage_hangul.js?v=2"></script>
   <script src="./js/stage/stage_records.js?v=4"></script>
   <script src="./js/stage/stage_clips.js?v=4"></script>
@@ -132,8 +133,8 @@
   <script src="./js/data/hero.js?v=1"></script>
   <script src="./js/stage/stage_board.js?v=12"></script>
   <script src="./js/stage/stage_zap.js?v=4"></script>
-  <script src="./js/stage/stage_hitfx.js?v=8"></script>
-  <script src="./js/stage/stage_main.js?v=20"></script>
+  <script src="./js/stage/stage_hitfx.js?v=9"></script>
+  <script src="./js/stage/stage_main.js?v=21"></script>
   <script src="./js/stage/stage_gauge.js?v=2"></script>
   <script src="./js/stage/stage_haptic.js?v=2"></script>
   <script src="./js/stage/stage_guard.js?v=1"></script>
