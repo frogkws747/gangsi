@@ -39,6 +39,10 @@
   var errList = [];
   var secIdx = -1;
   var lastFrameMs = 0;
+  // 톡·톡·쓱 모드 (stage_tap.js): 톡은 누르는 순간, 쓱은 정방향으로 지나가는 순간 판정. 일격(긴 획)은 그대로
+  var TAP = !!(S.tapMode && S.tap);
+  var flick = null; // 쓱을 긋는 중인 손가락 { note, pointerId, x0, y0, x, y }
+  function kindOf(n) { return TAP ? S.tap.kindOf(n) : "long"; }
 
   var INK = "#1d1712";
   var GRADE_POWER = { PERFECT: 1, GREAT: 0.75, GOOD: 0.5, MISS: 0 };
@@ -313,10 +317,26 @@
     fx.burst(pt.x, pt.y, Math.round(s.particles * gf * cm), 0.6 + 0.5 * gf * cm, S.board ? S.board.ink : INK);
     if (g === "PERFECT") fx.burst(pt.x, pt.y, Math.round(s.particles * 0.3 * cm), 0.9, "#ffd457");
     fx.flash(0.5 * gf * cm);
-    fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
-    la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
-    vibrate(S.haptic ? S.haptic.hit(g, cm) : Math.round(10 + 14 * gf * cm)); // 성공 진동 (stage_haptic.js)
-    popupResult(g, res);
+    var kind = kindOf(n);
+    if (TAP) {
+      if (kind === "long") { // 일격: 크게 멈추고 번쩍 + 강한 킥 + 굵은 진동
+        fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
+        fx.hitstop(140);
+        fx.shake(16);
+        fx.flash(1);
+        fx.burst(pt.x, pt.y, 40, 1.6, "#ffd457");
+        popupResult(g, res);
+      } else {
+        fx.popup(g, "", L.GRADE_COLOR[g], kind === "flick" ? 0.85 : 0.75, 270, lay.popY(215, 560)); // 판정 글씨는 늘 같은 자리에(겹쳐 쌓이지 않게)
+      }
+      S.tap.sound(kind, gf);
+      vibrate(S.tap.buzz(kind, g));
+    } else {
+      fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
+      la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
+      vibrate(S.haptic ? S.haptic.hit(g, cm) : Math.round(10 + 14 * gf * cm)); // 성공 진동 (stage_haptic.js)
+      popupResult(g, res);
+    }
     S.neon.kick(gf * cm);
     S.stems.setLead(true, actx); // 성공 → 내 연주(베이스+멜로디)가 다시 울림
     if (combo % 10 === 0) {
@@ -361,9 +381,36 @@
     return cur < chart.notes.length ? chart.notes[cur] : null;
   }
 
+  // 톡·쓱 판정: 판정 박(t0 = t1)과의 차이만 본다. GOOD 폭보다 이르면 무시(다음 노트를 미리 친 것)
+  function judgeQuick(n, tj, pt, points) {
+    var errMs = (tj - n.t1) * 1000;
+    if (errMs < -L.settings.goodMs) return false;
+    var g = judge.timingGrade(errMs);
+    var res = { grade: g, timingGrade: g, reason: "", errMs: errMs, shape: null, beatErrs: [], beatOk: true };
+    if (g === "MISS") resolveMiss(n, errMs > 0 ? "늦었어요" : "빨랐어요", res, pt, null);
+    else resolveHit(n, res, pt, points || [pt, { x: pt.x + 1, y: pt.y }]);
+    return true;
+  }
+
+  function quickDown(e, n) {
+    if (songT() < n.t0 - 1.5 * BEAT) return;
+    var pt = toBoard(e);
+    if (kindOf(n) === "tap") {
+      judgeQuick(n, judgeT(e), pt, null);
+      return;
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    flick = { note: n, pointerId: e.pointerId, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y };
+  }
+
   function onDown(e) {
     e.preventDefault();
-    if (mode !== "playing" || drawing) return;
+    if (mode !== "playing") return;
+    if (TAP && !drawing) {
+      var qn = currentNote();
+      if (qn && kindOf(qn) !== "long") return quickDown(e, qn);
+    }
+    if (drawing) return;
     var n = currentNote();
     var t = songT();
     if (!n || t < n.t0 - 1.5 * BEAT) return; // 아직 먼 획
@@ -377,6 +424,29 @@
   }
 
   function onMove(e) {
+    if (flick && e.pointerId === flick.pointerId) {
+      e.preventDefault();
+      var fl = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      if (!fl || !fl.length) fl = [e];
+      for (var fi = 0; fi < fl.length && flick; fi++) {
+        var fp = toBoard(fl[fi]), f = flick;
+        f.x = fp.x;
+        f.y = fp.y;
+        var st = L.STROKES[f.note.strokeId];
+        var r = f.note.state === "pending" ? S.tap.flickCheck(st.dir, f.x0, f.y0, fp.x, fp.y) : "gone";
+        if (r === "gone") flick = null;
+        else if (r === "ok") { // 손을 떼지 않아도 지나가는 순간 판정
+          flick = null;
+          if (!judgeQuick(f.note, judgeT(fl[fi]), fp, [{ x: f.x0, y: f.y0 }, fp])) flick = f; // 너무 일러서 무시됐으면 계속 지켜봄
+          else return;
+        } else if (r === "wrong") {
+          flick = null;
+          resolveMiss(f.note, "방향", null, fp, null);
+          return;
+        }
+      }
+      return;
+    }
     if (!drawing || e.pointerId !== drawing.pointerId) return;
     e.preventDefault();
     var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
@@ -399,6 +469,10 @@
   }
 
   function onUp(e) {
+    if (flick && e.pointerId === flick.pointerId) {
+      flick = null; // 쓱은 지나가는 순간 판정 — 못 지나가고 뗐으면 그 노트는 시간이 지나 MISS
+      return;
+    }
     if (!drawing || e.pointerId !== drawing.pointerId) return;
     var d = drawing;
     drawing = null;
@@ -462,6 +536,7 @@
         continue;
       }
       var holding = drawing && drawing.note === n;
+      if (flick && flick.note === n && tj > n.t1 + L.settings.goodMs / 1000) flick = null;
       var limit = holding ? 0.4 : L.settings.goodMs / 1000;
       if (tj > n.t1 + limit) {
         if (holding) {
@@ -634,7 +709,22 @@
 
     if (mode === "playing") {
       var n = currentNote();
-      if (n && t >= n.t0 - 1.5 * BEAT - 0.25) {
+      if (TAP && n && t >= n.t0 - 1.5 * BEAT - 0.25) {
+        // 톡·쓱 모드: 지금 노트 1개 + 다음 노트 1개(흐리게)만, 타이밍 링은 지금 노트에만
+        var tn = chart.notes[cur + 1];
+        S.tap.draw(ctx, n, tn && tn.section === n.section ? tn : null, t, BEAT, drawGuide);
+        if (flick) {
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = S.board ? S.board.ink : INK;
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.moveTo(flick.x0, flick.y0);
+          ctx.lineTo(flick.x, flick.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (n && t >= n.t0 - 1.5 * BEAT - 0.25) {
         if (n !== S._hurried) { S._hurried = n; fx.hurry(); L.fire.hurry(); } // 다음 안내선이 뜨면 이전 획 자국 빨리 지움
         var nxt = chart.notes[cur + 1];
         if (nxt && nxt.section === n.section && nxt.t0 - t < 2 * BEAT) drawGuide(nxt, t, 0.35, false);

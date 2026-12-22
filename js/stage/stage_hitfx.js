@@ -131,6 +131,7 @@
     }
     var c = chartNow();
     if (!c) return;
+    if (S.tapMode && S.tap && S.tap.kindOf(c.n) !== "long") return; // 톡·쓱 노트는 stage_tap.js 가 그림
     var t = S.debug.songTime(), n = c.n, B = beatOf(n);
     if (t < n.t0 - 1.5 * B - 0.25) return;
     var notes = c.ch.notes;
@@ -394,6 +395,11 @@
     for (var i = ch.notes.length - 1; i >= 0; i--) if (ch.notes[i].state === "hit") { n = ch.notes[i]; break; }
     if (!n) return;
     var grade = n.result ? n.result.grade : "GOOD";
+    if (S.tapMode && S.tap) { // 톡·쓱 모드: 소리는 stage_tap.js 가 종류별로. 터짐은 일격에만
+      if (S.tap.kindOf(n) === "long") release(n, grade, power * 1.3, 0);
+      chain = 0;
+      return;
+    }
     release(n, grade, power, chain);
     if (!isDash(n)) { chain = 0; thump(Math.min(1, 0.6 + 0.3 * power), 1); return; }
     chain = n.id === chainId + 1 ? chain + 1 : 1;

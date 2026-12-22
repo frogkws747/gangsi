@@ -198,3 +198,9 @@ body.land #start-screen .big-btn { min-width: 220px; }
 /* 세로 화면 반반: 위 = 뮤직비디오(영상 클립도 위 반에만), 아래 = 부적판 */
 body.split #clip-layer video { bottom: auto; height: var(--split, 50%); }
 body.split .dance-label { top: calc(var(--split, 50%) - 52px); bottom: auto; }
+
+/* 싱크 보정 (stage_tap.js) */
+.sync-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0; font-size: 13px; color: #f3e6c8; text-shadow: 0 1px 2px #000; flex-wrap: wrap; }
+.sync-row button { min-width: 44px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255, 210, 120, 0.6); background: rgba(30, 20, 14, 0.75); color: #ffe6a8; font-weight: 800; font-size: 14px; }
+.sync-row #sync-val { min-width: 56px; text-align: center; font-weight: 900; color: #ffd457; }
+.sync-row small { opacity: 0.75; font-size: 11px; }
