@@ -1,6 +1,6 @@
 /**
  * 플레이 화면 배치 (stage layout v1)
- * - 세로 화면: 위 = 춤추는 강시, 아래 = 부적판 (원래 모습)
+ * - 세로 화면: 위 반 = 뮤직비디오(강시·배경 영상 / 배틀은 전장), 아래 반 = 부적판
  * - 가로 화면: 반은 춤추는 강시, 반은 부적판. 기본은 오른손 = 그리는 쪽이 오른쪽
  * - 왼손잡이: ⇄ 버튼 하나로 좌우를 바꾸고, 다음에 와도 그대로 기억 (localStorage)
  * - 부적판 좌표(획·판정)는 그대로 두고, 그릴 때·터치 받을 때의 위치·크기만 바꾼다
@@ -28,10 +28,11 @@
   function applyBodyClass(land) {
     var b = document.body.classList;
     b.toggle("land", land);
+    b.toggle("split", !land);
     b.toggle("draw-left", land && hand === "left");
     var lbl = hand === "left" ? "✋ 왼손: 부적판 왼쪽" : "✋ 오른손: 부적판 오른쪽";
     var btn = document.getElementById("btn-hand");
-    if (btn) btn.textContent = lbl + "  ↔ 바꾸기";
+    if (btn) btn.textContent = btn.dataset.short ? (hand === "left" ? "✋ 왼손 ↔" : "✋ 오른손 ↔") : lbl + "  ↔ 바꾸기";
   }
 
   S.layout = {
@@ -54,14 +55,20 @@
       var land = viewW > viewH * 1.15;
       applyBodyClass(land);
       if (!land) {
-        var sc = Math.min(viewW / L.BOARD_W, viewH / L.BOARD_H);
+        // 세로: 위 반 = 영상(또는 전장), 아래 반 = 부적판. 부적판은 가로와 같은 범위(세로 170~700)를 아래 칸에 꽉 맞춤
+        var split = Math.round(viewH * (S.layout.portraitShare || 0.5));
+        var bh = viewH - split, PT = 170, PH = 530;
+        var sp = Math.min(viewW / L.BOARD_W, bh / PH);
+        document.body.style.setProperty("--split", split + "px");
+        if (L.fire) L.fire.textTY = (split * 0.8 - (split + (bh - PH * sp) / 2)) / sp; // 판정 글씨는 위 영상 칸 아래쪽에
         return {
-          land: false, scale: sc, paperDY: 250,
-          offX: (viewW - L.BOARD_W * sc) / 2, offY: (viewH - L.BOARD_H * sc) / 2,
-          dance: { x: 0, w: viewW },
-          popY: function (portraitY) { return portraitY; }
+          land: false, split: true, scale: sp, paperDY: -PT,
+          offX: (viewW - L.BOARD_W * sp) / 2, offY: split + (bh - PH * sp) / 2,
+          dance: { x: 0, w: viewW, h: split },
+          popY: function (portraitY, landY) { return landY - PT; }
         };
       }
+      if (L.fire) L.fire.textTY = null;
       var ins = insets();
       // 강시(무대) 쪽 몫: 기본 반반, 배틀은 전장 60% (S.layout.fieldShare)
       var fw = Math.round(viewW * (S.layout.fieldShare || 0.5));

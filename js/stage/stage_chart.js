@@ -26,12 +26,12 @@
     clips: {
       solo: { src: "./assets/stage/jiangshi_solo.mp4", fit: "cover" },
       dance: { src: "./assets/stage/jiangshi_dance.mp4", fit: "cover" },
-      gireok: { src: "./assets/stage/gireok_finale.mp4", fit: "contain", audio: "./assets/stage/gireok_finale.mp3" }
+      gireok: { src: "./assets/stage/gireok_finale.mp4?v=2", fit: "contain", once: true, audio: "./assets/stage/gireok_finale.mp3?v=2" }
     },
     bpm: 120,
     firstBeatSec: 0.11,
     beatsPerBar: 4,
-    endSec: 171,
+    endSec: 180.3,
     sections: [
       { type: "play", phase: 1, name: "초기", fromBar: 0, toBar: 14, pattern: "p1", leadBeats: 4 },
       { type: "dance", name: "강시가… 박자를 탄다?!", fromBar: 14, toBar: 16, clip: "solo", startAt: 1.5 },
@@ -40,8 +40,8 @@
       { type: "play", phase: 2, name: "중기 후반", fromBar: 48, toBar: 57, pattern: "p2b", leadBeats: 2 },
       { type: "dance", name: "강시 들썩들썩!", fromBar: 57, toBar: 60, clip: "solo", startAt: 4 },
       { type: "play", phase: 3, name: "절정", fromBar: 60, toBar: 80, pattern: "p3", leadBeats: 2 },
-      // 마지막 클라이맥스: 김기럭 도사의 일도양단 (영상 소리는 따로 떼어 오디오 시계로 재생, 그동안 곡은 줄임)
-      { type: "dance", name: "일도양단!!", fromBar: 80, toBar: 85, clip: "gireok", startAt: 0, duck: 0.3 }
+      // 마지막 클라이맥스: 김기럭 도사가 박자 타며 부적 완성 → 날리기 (20초, 곡 끝까지. 영상 소리는 따로 떼어 오디오 시계로 재생, 그동안 곡은 줄임)
+      { type: "dance", name: "기럭 도사의 부적!", fromBar: 80, toBar: 90, clip: "gireok", startAt: 0, duck: 0.3 }
     ]
   };
 

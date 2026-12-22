@@ -102,6 +102,7 @@
     // 그린 선 → 정확한 획 모양으로 "착" 정리
     snap: function (userPts, idealPts, grade, power) {
       var n = 64;
+      L.fx.hurry(); // 새 획이 남으면 이전 획 자국은 빠르게 지움
       snaps.push({
         from: L.resample(userPts, n),
         to: L.resample(idealPts, n),
@@ -116,6 +117,10 @@
     popup: function (text, sub, color, scale, x, y) {
       popups.push({ text: text, sub: sub || "", color: color, scale: scale || 1, x: x, y: y, life: 0, max: 0.9 });
       if (popups.length > 3) popups.shift();
+    },
+    // 다음 획이 나오면 남아 있던 획 자국을 4배 빠르게 지움
+    hurry: function () {
+      for (var i = 0; i < snaps.length; i++) snaps[i].quick = true;
     },
     clearAll: function () {
       particles.length = 0;
@@ -150,7 +155,7 @@
       for (var s = snaps.length - 1; s >= 0; s--) {
         var sn = snaps[s];
         if (sn.t < 1) sn.t = Math.min(1, sn.t + dt / 0.14);
-        else sn.hold += dt;
+        else sn.hold += dt * (sn.quick ? 4 : 1);
         if (sn.hold > 0.9) snaps.splice(s, 1);
       }
       for (var q = popups.length - 1; q >= 0; q--) {

@@ -86,13 +86,17 @@
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.shadowColor = "rgba(" + GOLD + ",1)";
-    ctx.shadowBlur = 10 + 16 * k;
+    // 빛 번짐: shadowBlur(매 프레임 폰에 무거움) 대신 굵고 옅은 선 2겹
+    trace(ctx, P);
+    ctx.strokeStyle = "rgba(" + GOLD + "," + ((0.1 + 0.12 * k) * strong).toFixed(3) + ")";
+    ctx.lineWidth = 34 + 14 * k;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(" + GOLD + "," + ((0.2 + 0.15 * k) * strong).toFixed(3) + ")";
+    ctx.lineWidth = 22;
+    ctx.stroke();
     ctx.strokeStyle = "rgba(" + GOLD + "," + (0.45 + 0.5 * k) * strong + ")";
     ctx.lineWidth = 14;
-    trace(ctx, P);
     ctx.stroke();
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = "rgba(255,250,225," + (0.5 + 0.5 * k) * strong + ")";
     ctx.lineWidth = 4;
     trace(ctx, P);
@@ -117,8 +121,9 @@
     var b = Math.max(0, Math.min(1, bounce || 0));
     if (b > 0.02 && S.debug && S.debug.getMode() === "playing") {
       ctx.save();
-      ctx.shadowColor = "rgba(" + GOLD + ",1)";
-      ctx.shadowBlur = 22 * b;
+      ctx.strokeStyle = "rgba(" + GOLD + "," + (0.18 * b).toFixed(3) + ")"; // 번짐도 굵은 옅은 선으로
+      ctx.lineWidth = 16 * b + 4;
+      ctx.strokeRect(PX0 + 6, PY0 + 6, PW - 12, PH - 12);
       ctx.strokeStyle = "rgba(" + GOLD + "," + (0.55 * b).toFixed(3) + ")";
       ctx.lineWidth = 3 + 3 * b;
       ctx.strokeRect(PX0 + 6, PY0 + 6, PW - 12, PH - 12);
@@ -133,7 +138,9 @@
     var span = isDash(n) ? rushSpan(notes, c.i) : null;
     if (span && span[1] > span[0]) {
       for (var j = Math.min(span[1], c.i + 4); j > c.i; j--) {
-        var P = L.STROKES[notes[j].strokeId].path;
+        var P = L.STROKES[notes[j].strokeId].path, gr = S.guideGrow ? S.guideGrow(notes[j], t, B) : 1; // 다단히트도 하나씩 미리 그어짐
+        if (gr <= 0) continue;
+        if (gr < 1) { P = S.cutPath(P, gr); S.guideTip(ctx, P[P.length - 1], "rgba(" + GOLD + ","); }
         ctx.save();
         ctx.globalAlpha = 0.5 - 0.08 * (j - c.i);
         ctx.lineCap = "round";
@@ -158,7 +165,7 @@
     }
     // 2) 지금 그을 획
     var st = L.STROKES[n.strokeId];
-    goldLine(ctx, st.path, t, n, 1);
+    goldLine(ctx, S.guideGrow ? S.cutPath(st.path, S.guideGrow(n, t, B)) : st.path, t, n, 1); // 시작 → 끝으로 미리 그어짐
     if (span && span[1] > span[0]) {
       ctx.save();
       for (var k = Math.min(span[1], c.i + 4); k >= c.i; k--) {
@@ -184,6 +191,7 @@
     for (var s = 0; s < 14; s++) spikes.push(0.55 + Math.random() * 0.6);
     bursts.push({ P: P, x: end.x, y: end.y, t: now(), pw: Math.min(1.6, 0.8 + 0.4 * power), perfect: perfect, shards: shards, spikes: spikes, rot: Math.random() * 6 });
     if (bursts.length > 6) bursts.shift();
+    if (S.zap) S.zap.add(P, perfect, power); // 노란 전기가 라인 전체로 흐르다 끝에서 터짐 (stage_zap.js)
   }
   function star(ctx, x, y, r, spikes, rot, inner) {
     ctx.beginPath();
@@ -213,51 +221,7 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.shadowBlur = 0;
     }
-    // 끝점 터짐 프레임
-    var R = 70 * pw;
-    if (F === 0) { // 하얀 섬광 별
-      ctx.fillStyle = "#fff";
-      star(ctx, b.x, b.y, R * 1.25, b.spikes, b.rot, 0.28);
-      ctx.fill();
-    } else if (F === 1) { // 검은 테두리 금빛 별 (임팩트 프레임)
-      star(ctx, b.x, b.y, R * 1.6, b.spikes, b.rot + 0.2, 0.32);
-      ctx.fillStyle = "rgba(" + GOLD + ",1)";
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#1a0d04";
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      star(ctx, b.x, b.y, R * 0.8, b.spikes, b.rot + 0.2, 0.4);
-      ctx.fill();
-    } else if (F === 2) { // 반전: 검은 별 + 금빛 테
-      star(ctx, b.x, b.y, R * 1.8, b.spikes, b.rot + 0.5, 0.3);
-      ctx.fillStyle = "rgba(20,10,4,0.92)";
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "rgba(" + GOLD + ",1)";
-      ctx.stroke();
-    }
-    if (F >= 1) { // 퍼지는 고리 + 집중선
-      var k = (F - 1) / 10;
-      ctx.globalAlpha = 1 - k;
-      ctx.lineWidth = Math.max(1, 9 * (1 - k)) * pw;
-      ctx.strokeStyle = "rgba(" + GOLD + ",1)";
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, R * (0.9 + 1.5 * k), 0, Math.PI * 2);
-      ctx.stroke();
-      if (F <= 6) {
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(255,245,210,0.95)";
-        ctx.beginPath();
-        for (var i = 0; i < b.spikes.length; i++) {
-          var a = b.rot + i / b.spikes.length * Math.PI * 2 + 0.11;
-          var r0 = R * (1 + 0.5 * k + 0.3 * b.spikes[i]), r1 = r0 + 40 * pw * b.spikes[i];
-          ctx.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0);
-          ctx.lineTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1);
-        }
-        ctx.stroke();
-      }
-    }
+    // 끝점 터짐은 노란 전기(stage_zap.js)가 맡음 — 예전 태양 모양 별 프레임은 뺌
     // 금빛 파편
     ctx.globalAlpha = Math.max(0, 1 - e / 0.4);
     ctx.fillStyle = "rgba(" + GOLD + ",1)";
@@ -362,6 +326,7 @@
     var tn = now();
     stars = stars.filter(function (s) { return drawStar(ctx, s, tn); });
     bursts = bursts.filter(function (b) { return drawBurst(ctx, b, tn); });
+    if (S.zap) S.zap.draw(ctx, tn);
     slashes = slashes.filter(function (s) { return drawSlash(ctx, s, tn); });
     // 10타 넘는 마무리: 화면 가장자리가 붉게
     var e = tn - redT;

@@ -158,7 +158,7 @@
 
   function unitAt(ctx, u, x, gy, uh, faceLeft, t, act) {
     var info = U[u.id];
-    var lunge = act > 0 ? Math.sin((act / 0.3) * Math.PI) * uh * 0.25 * (faceLeft ? -1 : 1) : 0;
+    var lunge = act > 0 ? Math.sin((act / 0.3) * Math.PI) * uh * (B.role && B.role(u.id) === "atk" ? 0.7 : 0.25) * (faceLeft ? -1 : 1) : 0;
     var pop = 1 + (u.pop || 0) * 0.8;
     var flick = u.hurt > 0 && Math.floor(t * 30) % 2 === 0;
     ctx.save();
@@ -202,7 +202,8 @@
         buffArmy(mine ? B.me : B.ai, el.color);
         if (mine) cmd = 0.45; else aiCmd = 0.45;
         units.forEach(function (u, i) {
-          bolts.push({ from: mine, i: i, life: -i * 0.04, dur: 0.32, color: el.color });
+          var atk = B.role && B.role(u.id) === "atk"; // 공격형 = 돌진 베기(빠름) → 임팩트
+          bolts.push({ from: mine, i: i, life: -i * 0.05, dur: atk ? 0.14 : 0.32, color: el.color, atk: atk, big: ev.triple });
         });
         if (!units.length) bolts.push({ from: mine, i: -1, life: 0, dur: 0.32, color: el.color });
         if (ev.triple) {
@@ -263,56 +264,39 @@
     var dir = right ? -1 : 1; // 내 부대가 전진하는 방향(화면 x)
     function sx(f) { return right ? r.x + r.w * (0.93 - 0.86 * f) : r.x + r.w * (0.07 + 0.86 * f); }
     var gy = r.y + r.h * 0.84;
-    var ih = Math.min(r.h * 0.34, r.w * 0.24);
-    var uh = ih * 0.6;
+    var ih = Math.min(r.h * 0.3, r.w * 0.21); // 대장 크기 (조금 작게 → 화면 끝에서 안 잘리게)
+    var uh = ih * 0.68;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
-    // 하늘 · 땅
-    var bg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
-    bg.addColorStop(0, "#1d1030");
-    bg.addColorStop(0.75, "#3a1a3a");
-    bg.addColorStop(1, "#1a0e16");
-    ctx.fillStyle = bg;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "rgba(255,236,190," + (0.5 + 0.15 * bounce).toFixed(3) + ")";
-    ctx.beginPath();
-    ctx.arc(r.x + r.w * 0.5, r.y + r.h * 0.42, Math.min(r.w, r.h) * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#140a12";
-    ctx.fillRect(r.x, gy, r.w, r.h);
-    // 진영 색: 내 쪽 노랑 / 상대 쪽 보라, 경계 = 최전선
-    var fx = sx(B.front);
-    ctx.fillStyle = "rgba(255,212,87,0.10)";
-    ctx.fillRect(right ? fx : r.x, gy - 6, right ? r.x + r.w - fx : fx - r.x, 8);
-    ctx.fillStyle = "rgba(160,100,255,0.12)";
-    ctx.fillRect(right ? r.x : fx, gy - 6, right ? fx - r.x : r.x + r.w - fx, 8);
-    // 최전선
-    ctx.strokeStyle = "rgba(255,255,255," + (0.35 + 0.4 * bounce).toFixed(3) + ")";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(fx, gy - ih * 1.3);
-    ctx.lineTo(fx, gy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    text(ctx, "⚔️", fx, gy - ih * 1.3 - 10, 18, "#fff", false);
+    if (B.impactPre) B.impactPre(ctx); // 공격형 임팩트: 흔들림 · 줌 펀치 (battle_impact.js)
+    // 입체 무대: 하늘 · 산 · 깊이 있는 땅 (battle_scene.js) + 최전선 빛의 장막
+    var fx = sx(B.front), SC = B.scene;
+    SC.back(ctx, r, t, bounce, right, fx);
+    // 진영 건물: 내 쪽 부적 망루 · 상대 쪽 검은 문 (대장 뒤, 조금 안쪽 깊이)
+    var by = SC.groundY(r, 0.36), bs = ih * 0.62;
+    SC.tower(ctx, sx(0.04), by, bs, t, !right);
+    SC.gate(ctx, sx(0.96), by, bs, t);
+    SC.front(ctx, r, fx, bounce, t);
+    text(ctx, "⚔️", fx, SC.groundY(r, 0.25) - 12, 18, "#fff", false);
 
     // 대장: 이단(내 진영 끝) · 원귀 대장(상대 진영 끝)
-    var mx = sx(-0.01), ax = sx(1.01);
+    var mx = sx(0.05), ax = sx(0.95); // 화면 끝에서 안쪽으로
     // 이단: 획을 긋는 동안·공격 순간엔 부적을 치켜든 주술 명령 자세
     cmd = Math.max(0, cmd - 1 / 60);
     var casting = cmd > 0 || (S.debug && S.debug.isDrawing && S.debug.isDrawing());
     var idan = casting ? IMG.kim_idan_cast : IMG["kim_idan_" + (right ? "left" : "right")];
     var handX = mx, handY = gy - ih * 0.8;
+    SC.shadow(ctx, mx, gy, ih * 0.22);
+    SC.shadow(ctx, ax, gy, ih * 0.24);
     if (ok(idan)) {
       var iw = ih * (idan.naturalWidth / idan.naturalHeight);
       ctx.save();
       ctx.globalAlpha = B.me.hurt > 0 && Math.floor(t * 30) % 2 === 0 ? 0.4 : 1;
       ctx.translate(mx, 0);
-      if (casting && !right) ctx.scale(-1, 1); // 명령 자세 그림은 얼굴이 왼쪽을 봄 → 적이 오른쪽(왼손 설정)이면 뒤집기
+      if (casting && right) ctx.scale(-1, 1); // 명령 자세 그림은 얼굴이 오른쪽을 봄 → 적이 왼쪽(오른손 설정)이면 뒤집기
       var lift = casting ? Math.sin(t * 14) * 2 : 0;
       ctx.drawImage(idan, -iw / 2, gy - ih + lift, iw, ih);
       ctx.restore();
@@ -336,7 +320,7 @@
       }
     }
     aiCmd = Math.max(0, aiCmd - 1 / 60);
-    if (!drawBaek(ctx, ax, gy, ih, right, t))
+    if (!drawBaek(ctx, ax, gy, ih, right, t) && !(B.drawSpirit && B.drawSpirit(ctx, ax, gy, ih, right, t, aiCmd)))
       ghost(ctx, ax, gy - ih * 0.62 + Math.sin(t * 1.6) * 5, ih * 0.75, t, "#d9c8ff", { white: B.ai.hurt > 0.2, flip: right ? false : true });
     // 느낌을 바꾼 순간: 대장 주위로 그 색의 파동
     [[B.me, mx], [B.ai, ax]].forEach(function (pr) {
@@ -352,18 +336,25 @@
     });
     text(ctx, "👑", ax, gy - ih * 1.15, 16, "#ffd457", false);
 
-    // 부대: 최전선 뒤로 줄 서기 (두 줄 지그재그)
+    // 부대: 최전선 뒤로 3줄(뒤·가운데·앞) 깊이로 서고, 멀수록 작게 · 뒤에서부터 그림
+    var LANES = [0.5, 0.86, 0.68], list = [];
     [B.me, B.ai].forEach(function (s) {
       var mine = s === B.me;
       s.units.forEach(function (u, i) {
         var f = mine ? B.front - 0.07 - i * 0.065 : B.front + 0.07 + i * 0.065;
         f = mine ? Math.max(0.1, f) : Math.min(0.9, f);
-        var row = i % 2 ? -uh * 0.18 : 0;
+        var d = LANES[i % 3], k = 0.72 + 0.4 * d, yy = SC.groundY(r, d);
         u._x = sx(f);
-        u._top = gy - uh;
+        u._top = yy - uh * k;
         u.buff = Math.max(0, (u.buff || 0) - 1 / 60);
-        unitAt(ctx, u, sx(f), gy + row * -1 - (i % 2 ? 6 : 0), uh, mine ? right : !right, t, s.act);
+        list.push({ u: u, x: sx(f), y: yy, k: k, mine: mine, act: s.act });
       });
+    });
+    list.sort(function (a, b) { return a.y - b.y; });
+    list.forEach(function (o) {
+      SC.shadow(ctx, o.x, o.y, uh * 0.26 * o.k);
+      unitAt(ctx, o.u, o.x, o.y, uh * o.k, o.mine ? right : !right, t, o.act);
+      SC.miniBar(ctx, o.x, o.y - uh * o.k * 1.08, uh * 0.42 * o.k, o.u.lvl / 5, o.mine);
     });
 
     eatEvents(null, t);
@@ -371,7 +362,11 @@
     for (var b = bolts.length - 1; b >= 0; b--) {
       var bo = bolts[b];
       bo.life += 1 / 60;
-      if (bo.life >= bo.dur) { bolts.splice(b, 1); continue; }
+      if (bo.life >= bo.dur) {
+        if (bo.atk && B.impact) B.impact(bo.from ? ax : mx, gy - ih * 0.6, bo.color, bo.big);
+        bolts.splice(b, 1);
+        continue;
+      }
       if (bo.life < 0) continue;
       var k = bo.life / bo.dur;
       var s0 = bo.from ? B.me : B.ai;
@@ -379,11 +374,30 @@
       var x0 = sx(f0), x1 = bo.from ? ax : mx;
       var y0 = gy - uh * 0.6, y1 = gy - ih * 0.6;
       var x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * ih * 0.4;
-      ctx.fillStyle = bo.color;
+      if (bo.atk) { // 공격형: 일직선 베기 잔상
+        y = y0 + (y1 - y0) * k;
+        var tx0 = x0 + (x1 - x0) * Math.max(0, k - 0.45), ty0 = y0 + (y1 - y0) * Math.max(0, k - 0.45);
+        ctx.lineCap = "round";
+        ctx.shadowColor = bo.color;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = bo.color;
+        ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.shadowBlur = 0;
+        continue;
+      }
+      ctx.fillStyle = bo.color; // 마법형: 기운 구슬
       ctx.shadowColor = bo.color;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
       if (s0 === null) break;
@@ -427,6 +441,7 @@
       text(ctx, nu.text, nx, gy - ih * 0.9 - nu.life * 40, 17, nu.color);
       ctx.globalAlpha = 1;
     }
+    if (B.impactPost) B.impactPost(ctx, r);
     ctx.restore();
 
     // 위쪽: 체력 · 속성 · 릴
@@ -437,8 +452,8 @@
     var ph = B.phase - 1;
     var myEl = B.phaseEl(B.me), aiEl = B.phaseEl(B.ai);
     var myFans = B.fans(B.me).length, aiFans = B.fans(B.ai).length;
-    bar(ctx, myX, top, bw, 11, B.me.hp / B.HP, B.me.hp < 90 ? "#ff6a5a" : "#6fdc8c", "🧧 김이단 " + B.me.hp, right);
-    bar(ctx, aiX, top, bw, 11, B.ai.hp / B.HP, "#e04a6a", "👑 " + B.ai.commander + " " + B.ai.hp, !right);
+    bar(ctx, myX, top, bw, 11, B.me.hp / (B.me.max || B.HP), B.me.hp < (B.me.max || B.HP) * 0.3 ? "#ff6a5a" : "#6fdc8c", "🧧 김이단 " + B.me.hp, right);
+    bar(ctx, aiX, top, bw, 11, B.ai.hp / (B.ai.max || B.HP), "#e04a6a", "👑 " + B.ai.commander + " " + B.ai.hp, !right);
     // 페이즈 기록: ①②③ 칸에 그 페이즈에 쓴 곡 속성 색. 상대의 다음 페이즈는 시작 전까지 "?"
     phasePills(ctx, B.me, right ? myX + bw : myX, top + 15, right, true, myEl, myFans);
     phasePills(ctx, B.ai, right ? aiX : aiX + bw, top + 15, !right, false, aiEl, aiFans);

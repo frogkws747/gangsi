@@ -15,6 +15,13 @@
   board.img.onload = function () { board.ready = true; };
   board.img.src = "./assets/stage/ink_board.webp?v=1";
 
+  // 부적 종이 (이단 레벨 20·40·60 에 열림, js/data/hero.js) — 획 칸에 깔고, 밝은 종이라 붓·안내선 색을 바꿈
+  var paper = { tier: window.GangsiHero ? window.GangsiHero.paper() : 0, img: new Image(), ready: false };
+  if (paper.tier) {
+    paper.img.onload = function () { paper.ready = true; };
+    paper.img.src = "./assets/ui/paper_" + paper.tier + ".webp?v=1";
+  }
+
   var PX0 = 60, PY0 = 270, PW = 420, PH = 400, CX = 270, CY = 470; // 획 긋는 칸 (부적판 좌표)
 
   // 다단히트: 단획(dash_*)을 연달아 맞히면 "N HIT!" 가 쌓임 (S.neon.kick · missHit 를 엿들음)
@@ -104,9 +111,10 @@
       hook();
       if (!board.ready) return false;
       ctx.save();
-      if (o.lay.land) { // 그리는 쪽 반 화면 전체
-        var hx = o.lay.dance.x === 0 ? o.lay.dance.w : 0, hw = o.w - o.lay.dance.w;
-        var bx = (hx - o.offX) / o.scale, by = -o.offY / o.scale - o.dy, bw = hw / o.scale, bh = o.h / o.scale;
+      if (o.lay.land || o.lay.split) { // 그리는 쪽 반 화면 전체 (가로 = 옆 반, 세로 = 아래 반)
+        var hx = o.lay.split ? 0 : o.lay.dance.x === 0 ? o.lay.dance.w : 0, hw = o.lay.split ? o.w : o.w - o.lay.dance.w;
+        var hy = o.lay.split ? o.lay.dance.h : 0;
+        var bx = (hx - o.offX) / o.scale, by = (hy - o.offY) / o.scale - o.dy, bw = hw / o.scale, bh = (o.h - hy) / o.scale;
         ctx.fillStyle = "#111013";
         ctx.fillRect(bx, by, bw, bh);
         nine(ctx, board.img, bx, by, bw, bh, Math.min(bw, bh) * 0.17);
@@ -117,11 +125,53 @@
         ctx.translate(-CX, -CY);
         nine(ctx, board.img, PX0 - 34, PY0 - 32, PW + 68, PH + 64, 84);
       }
+      if (paper.ready) {
+        nine(ctx, paper.img, PX0, PY0, PW, PH, 64);
+        S.board.ink = "#b3261e";
+        S.board.guide = "rgba(70,40,20,";
+        if (L.fx) L.fx.snapInk = "#3a2414";
+      }
       guides(ctx);
       ctx.restore();
       if (S.hitfx) try { S.hitfx.under(ctx, bounce); } catch (err) { ctx.restore(); } // 금빛 획 · 러시 미리보기 · 박자 맥박 (stage_hitfx.js)
       drawRush(ctx);
       return true;
     }
+  };
+
+  // 안내선이 처음 나올 때 시작점 → 끝점으로 붓이 미리 그어 주듯 자라남 (0~1)
+  S.guideGrow = function (n, t, beat) {
+    var appear = n.t0 - 1.5 * beat - 0.25; // 지금 그을 획 안내선이 뜨는 때
+    var dur = Math.min(0.38, Math.max(0.2, 0.8 * beat));
+    var g = Math.max(0, Math.min(1, (t - appear) / dur));
+    return 1 - Math.pow(1 - g, 2.2); // 빠르게 나가다 끝에서 살짝 감속
+  };
+  // 경로를 앞에서부터 k(0~1) 만큼만 자른 점 목록
+  S.cutPath = function (path, k) {
+    if (k >= 1) return path;
+    var len = 0, i, seg = [];
+    for (i = 1; i < path.length; i++) { seg.push(Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y)); len += seg[i - 1]; }
+    var want = len * Math.max(0, k), out = [path[0]];
+    for (i = 1; i < path.length; i++) {
+      if (want <= seg[i - 1]) {
+        var f = seg[i - 1] ? want / seg[i - 1] : 0;
+        out.push({ x: path[i - 1].x + (path[i].x - path[i - 1].x) * f, y: path[i - 1].y + (path[i].y - path[i - 1].y) * f });
+        return out;
+      }
+      want -= seg[i - 1];
+      out.push(path[i]);
+    }
+    return out;
+  };
+  // 자라나는 끝: 빛나는 붓 끝
+  S.guideTip = function (ctx, p, color) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 34);
+    g.addColorStop(0, color + "0.95)");
+    g.addColorStop(1, color + "0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x - 34, p.y - 34, 68, 68);
+    ctx.restore();
   };
 })();

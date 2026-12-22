@@ -79,6 +79,12 @@
     M.engine[key] = makeSet(id + "_", ["front", "back", "left", "right", "action", "action2", "portrait"]);
     SETS[id] = key;
   });
+  // 나중에 생기는 그림 세트(정화한 원귀 펫 등)를 그때그때 불러오기
+  M.engine.addSpriteSet = function (key, prefix, names) {
+    if (SETS[key]) return;
+    M.engine["set_" + key] = makeSet(prefix, names);
+    SETS[key] = "set_" + key;
+  };
   M.engine.drawSpriteNpc = function (ctx, sx, sy, npc) {
     var set = M.engine[SETS[npc.sprite]];
     if (!set) return false;

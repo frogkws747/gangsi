@@ -103,6 +103,7 @@
     // ok: 성공 여부, label: { text, sub, color, scale } (없으면 글씨 없이 불만)
     end: function (ok, label) {
       var ideal = cur ? cur.ideal : null;
+      L.fire.hurry(); // 새 획이 타면 이전 획 불씨는 빠르게 꺼짐
       if (cur) {
         var userLen = L.pathLength(cur.user);
         if (ok) {
@@ -120,10 +121,14 @@
     cancel: function () {
       cur = null;
     },
+    // 다음 획이 나오면 남아 타던 획을 3.5배 빠르게 끔
+    hurry: function () {
+      for (var i = 0; i < trails.length; i++) trails[i].quick = true;
+    },
     text: function (label, x, y) {
       texts.push({
         text: label.text, sub: label.sub || "", scale: label.scale || 1,
-        x: L.clamp(x, 130, 410), y: L.clamp(y - 40, 150, 820), tx: 270, ty: 300,
+        x: L.clamp(x, 130, 410), y: L.clamp(y - 40, 150, 820), tx: 270, ty: L.fire.textTY != null ? L.fire.textTY : 300, // 세로 반반 화면은 위 영상 칸으로
         life: 0, max: 1.05
       });
       if (texts.length > 3) texts.shift();
@@ -162,7 +167,7 @@
     }
     for (i = trails.length - 1; i >= 0; i--) {
       var tr = trails[i];
-      tr.t += dt;
+      tr.t += dt * (tr.quick ? 3.5 : 1);
       if (tr.mode === "finish") {
         tr.front = Math.min(tr.len, tr.front + Math.max(tr.len * 6, 900) * dt);
         if (tr.front >= tr.len) {
@@ -214,7 +219,7 @@
       var k = Math.min(1, tx.life / 0.25);
       tx.cx = tx.x + (tx.tx - tx.x) * k * k;
       tx.cy = tx.y + (tx.ty - tx.y) * k * k - tx.life * 25;
-      if (tx.life > 0.15 && Math.random() < 0.8) ember(tx.cx + (Math.random() - 0.5) * 160 * tx.scale, tx.cy + 10);
+      if (tx.life > 0.15 && Math.random() < 0.25) ember(tx.cx + (Math.random() - 0.5) * 160 * tx.scale, tx.cy + 10);
       if (tx.life >= tx.max) texts.splice(i, 1);
     }
   }
@@ -348,40 +353,75 @@
     ctx.restore();
   }
 
+  // 판정 글씨: 기울어진 굵은 글씨 + 등급 색 빛 + 지나가는 하이라이트 + 뒤로 가는 빛줄기
+  var GRADE_LOOK = {
+    PERFECT: ["#ffffff", "#fff0a0", "#ffc21a", "#c97800", "255,214,40"],
+    GREAT: ["#ffffff", "#c8f6ff", "#3cc8ff", "#0b6fb0", "80,200,255"],
+    GOOD: ["#ffffff", "#e2ffd8", "#7ee08a", "#2f8a3c", "120,230,140"]
+  };
   function drawFireText(ctx) {
     for (var i = 0; i < texts.length; i++) {
       var p = texts[i];
-      var t = p.life / p.max;
-      var pop = t < 0.15 ? 0.5 + (t / 0.15) * 0.75 : 1.25 - Math.min(0.25, (t - 0.15) * 0.8);
-      var alpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-      var fl = 1 + (Math.random() - 0.5) * 0.04;
+      var t = p.life / p.max, e = p.life;
+      var look = GRADE_LOOK[p.text] || GRADE_LOOK.PERFECT;
+      var slam = e < 0.09 ? 1.7 - (e / 0.09) * 0.75 : e < 0.16 ? 0.95 + ((e - 0.09) / 0.07) * 0.05 : 1; // 쾅 박히고 살짝 튕김
+      var alpha = e < 0.05 ? e / 0.05 : t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
       ctx.save();
       ctx.translate(p.cx, p.cy);
-      ctx.scale(pop * p.scale * fl, pop * p.scale);
-      ctx.globalAlpha = alpha;
+      ctx.scale(slam * p.scale, slam * p.scale);
+      ctx.globalAlpha = Math.max(0, alpha);
+      // 뒤로 가는 빛줄기
+      var sw = Math.min(1, e / 0.12), sl = 360 * sw;
+      var bar = ctx.createLinearGradient(-sl / 2, 0, sl / 2, 0);
+      bar.addColorStop(0, "rgba(" + look[4] + ",0)");
+      bar.addColorStop(0.5, "rgba(255,255,255," + (0.85 * (1 - t)).toFixed(3) + ")");
+      bar.addColorStop(1, "rgba(" + look[4] + ",0)");
+      ctx.fillStyle = bar;
+      ctx.fillRect(-sl / 2, -3, sl, 6);
+      ctx.fillStyle = "rgba(" + look[4] + "," + (0.35 * (1 - t)).toFixed(3) + ")";
+      ctx.fillRect(-sl * 0.4, -9, sl * 0.8, 18);
+      // 기울인 글씨
+      ctx.transform(1, 0, -0.2, 1, 0, 0);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "900 54px sans-serif";
-      var g = ctx.createLinearGradient(0, -28, 0, 28);
-      g.addColorStop(0, "#fffbd0");
-      g.addColorStop(0.45, "#ffc02a");
-      g.addColorStop(1, "#ff3a00");
+      ctx.font = "italic 900 50px sans-serif";
+      var g = ctx.createLinearGradient(0, -24, 0, 24);
+      g.addColorStop(0, look[0]);
+      g.addColorStop(0.35, look[1]);
+      g.addColorStop(0.62, look[2]);
+      g.addColorStop(1, look[3]);
       ctx.lineJoin = "round";
-      ctx.lineWidth = 9;
-      ctx.strokeStyle = "rgba(90,10,0,0.9)";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(20,10,2,0.9)";
       ctx.strokeText(p.text, 0, 0);
-      ctx.shadowColor = "#ff5a00";
-      ctx.shadowBlur = 22 + Math.random() * 10;
+      ctx.shadowColor = "rgba(" + look[4] + ",1)";
+      ctx.shadowBlur = 18;
       ctx.fillStyle = g;
       ctx.fillText(p.text, 0, 0);
       ctx.shadowBlur = 0;
+      // 글씨 위로 지나가는 하얀 하이라이트
+      if (e < 0.4) {
+        var hx = -170 + (e / 0.4) * 340;
+        var hg = ctx.createLinearGradient(hx - 40, 0, hx + 40, 0);
+        hg.addColorStop(0, "rgba(255,255,255,0)");
+        hg.addColorStop(0.5, "rgba(255,255,255,0.95)");
+        hg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = hg;
+        ctx.fillText(p.text, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+      }
+      // 얇은 흰 테
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.strokeText(p.text, 0, 0);
       if (p.sub) {
-        ctx.font = "700 22px sans-serif";
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = "rgba(40,10,0,0.85)";
-        ctx.strokeText(p.sub, 0, 44);
-        ctx.fillStyle = "#ffe8c0";
-        ctx.fillText(p.sub, 0, 44);
+        ctx.font = "italic 700 17px sans-serif";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(10,6,2,0.8)";
+        ctx.strokeText(p.sub, 6, 38);
+        ctx.fillStyle = "rgba(255,246,225,0.95)";
+        ctx.fillText(p.sub, 6, 38);
       }
       ctx.restore();
     }

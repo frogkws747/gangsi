@@ -92,7 +92,7 @@
       facing: sp.facing || "right", step: null, path: [], walk: 0 };
     follower = null; // 예전 '스타터 강시'는 뺐다 — 이제 펫 미미(mimi_pet.js)가 김이단을 따라온다 (st 는 안 씀)
     rival = { col: rv.col, row: rv.row, px: tileX(rv.col), py: tileY(rv.row),
-      facing: rv.facing || "left", cleared: false, alert: false, armed: true };
+      facing: rv.facing || "left", cleared: rivalBeaten(), alert: false, armed: true };
     npcs = (map.npcs || []).map(mkNpc);
     trail = [{ col: player.col, row: player.row }];
     secretFound = false;
@@ -676,6 +676,7 @@
     window.addEventListener("blur", function () { keyDir = null; });
   }
 
+  function rivalBeaten() { try { return window.localStorage.getItem("gangsi_rival_cleared") === "1"; } catch (e) { return false; } } // 한 번 이긴 백도사는 다시 도전 안 함
   window.Moshan.engine.mapRenderer = {
     init: init,
     reset: reset,
@@ -688,7 +689,7 @@
       keyDir = null;
       drag = null;
     },
-    finishRival: finishRival,
+    finishRival: finishRival, clearRival: function () { if (rival) { rival.cleared = true; rival.alert = false; } },
     travel: travel,
     toggleGrid: function () { setGrid(!gridOn); return gridOn; },
     getInfo: function () {

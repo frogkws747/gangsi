@@ -315,7 +315,7 @@
     fx.flash(0.5 * gf * cm);
     fx.snap(points, L.STROKES[n.strokeId].path, g, gf * cm);
     la.playChak(0.5 + 0.6 * gf + (cm - 1) * 0.6, g === "PERFECT");
-    vibrate(Math.round(10 + 14 * gf * cm));
+    vibrate(S.haptic ? S.haptic.hit(g, cm) : Math.round(10 + 14 * gf * cm)); // 성공 진동 (stage_haptic.js)
     popupResult(g, res);
     S.neon.kick(gf * cm);
     S.stems.setLead(true, actx); // 성공 → 내 연주(베이스+멜로디)가 다시 울림
@@ -343,7 +343,7 @@
     la.playMiss();
     S.neon.missHit();
     S.stems.setLead(false, actx); // 놓침 → 내 연주가 쑥 빠짐
-    vibrate([8, 40, 8]);
+    vibrate(S.haptic ? S.haptic.miss() : [8, 40, 8]); // 미스 진동
     fx.popup("MISS", reason || (res && res.reason) || "", L.GRADE_COLOR.MISS, 1, 270, lay.popY(300, 470));
     if (S.arena) S.arena.miss();
   }
@@ -504,12 +504,12 @@
     ctx.fillRect(0, 0, viewW, viewH);
     if (mode !== "playing") return;
     if (S.arena) S.arena.draw(ctx, t, arenaRect(), bounce);
-    else S.neon.draw(ctx, t, lay.dance.w, viewH, bounce, lay.dance.x);
+    else S.neon.draw(ctx, t, lay.dance.w, lay.dance.h || viewH, bounce, lay.dance.x); // 세로는 위 반에만
   }
 
   // 배틀 무대 자리(화면 px): 가로 = 강시 쪽 반, 세로 = 부적판 위쪽
   function arenaRect() {
-    if (lay.land) return { x: lay.dance.x, y: 0, w: lay.dance.w, h: viewH };
+    if (lay.land || lay.split) return { x: lay.dance.x, y: 0, w: lay.dance.w, h: lay.dance.h || viewH };
     return { x: 0, y: 0, w: viewW, h: Math.max(200, offY + (225 + PAPER_DY) * scale) };
   }
 
@@ -548,14 +548,16 @@
     ctx.lineJoin = "round";
     ctx.strokeStyle = GUIDE + "0.22)";
     ctx.lineWidth = 30;
+    var grow = S.guideGrow ? S.guideGrow(n, t, BEAT) : 1, gp = grow < 1 ? S.cutPath(st.path, grow) : st.path; // 시작 → 끝으로 미리 그어짐 (stage_board.js)
     ctx.beginPath();
-    ctx.moveTo(st.path[0].x, st.path[0].y);
-    for (var i = 1; i < st.path.length; i++) ctx.lineTo(st.path[i].x, st.path[i].y);
+    ctx.moveTo(gp[0].x, gp[0].y);
+    for (var i = 1; i < gp.length; i++) ctx.lineTo(gp[i].x, gp[i].y);
     ctx.stroke();
+    if (grow < 1) S.guideTip(ctx, gp[gp.length - 1], GUIDE);
     var p1 = st.path[st.path.length - 2];
     var p2 = st.path[st.path.length - 1];
     var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-    ctx.fillStyle = GUIDE + "0.35)";
+    ctx.fillStyle = GUIDE + (0.35 * grow * grow).toFixed(3) + ")";
     ctx.beginPath();
     ctx.moveTo(p2.x + Math.cos(ang) * 26, p2.y + Math.sin(ang) * 26);
     ctx.lineTo(p2.x + Math.cos(ang + 2.4) * 22, p2.y + Math.sin(ang + 2.4) * 22);
@@ -633,13 +635,14 @@
     if (mode === "playing") {
       var n = currentNote();
       if (n && t >= n.t0 - 1.5 * BEAT - 0.25) {
+        if (n !== S._hurried) { S._hurried = n; fx.hurry(); L.fire.hurry(); } // 다음 안내선이 뜨면 이전 획 자국 빨리 지움
         var nxt = chart.notes[cur + 1];
         if (nxt && nxt.section === n.section && nxt.t0 - t < 2 * BEAT) drawGuide(nxt, t, 0.35, false);
         drawGuide(n, t, 1, true);
         ctx.textAlign = "center";
         ctx.font = "700 18px sans-serif";
         ctx.fillStyle = "#fbf4e2";
-        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land ? 196 : 252);
+        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land || lay.split ? 196 : 252);
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);
@@ -681,7 +684,7 @@
     songTime: songT,
     getCounts: function () { return counts; },
     getMode: function () { return mode; },
-    isDrawing: function () { return !!drawing; },
+    isDrawing: function () { return !!drawing; }, getDrawing: function () { return drawing; },
     shownClip: function () { return S.clips.shown(); },
     clipTime: function (id) { return S.clips.time(id); },
     boardToClient: function (x, y) { return { x: offX + x * scale, y: offY + (y + PAPER_DY) * scale }; }
