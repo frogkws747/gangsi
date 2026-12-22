@@ -146,7 +146,9 @@
     document.body.appendChild(startBtn);
     function sync() {
       var on = !!fsEl();
-      hudBtn.textContent = startBtn.textContent = on ? "🗗" : "⛶";
+      // 글꼴에 없는 기호(🗗 ⛶)는 폰에서 네모로 나와서, 그림(SVG)으로 그림: 켜짐 = 안쪽으로 모인 귀퉁이, 꺼짐 = 바깥 귀퉁이
+      var d = on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5";
+      hudBtn.innerHTML = startBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="' + d + '"/></svg>';
       var hud = document.getElementById("hud");
       startBtn.style.display = hud && !hud.classList.contains("hidden") ? "none" : "block"; // 게임 중엔 위 줄 버튼만
     }

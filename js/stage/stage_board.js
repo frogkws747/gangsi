@@ -111,6 +111,7 @@
       hook();
       if (!board.ready) return false;
       ctx.save();
+      var qTop = PY0 - 130, qL = PX0, qR = PX0 + PW; // 다음 획 미리보기 띠 (stage_queue.js)
       if (o.lay.land || o.lay.split) { // 그리는 쪽 반 화면 전체 (가로 = 옆 반, 세로 = 아래 반)
         var hx = o.lay.split ? 0 : o.lay.dance.x === 0 ? o.lay.dance.w : 0, hw = o.lay.split ? o.w : o.w - o.lay.dance.w;
         var hy = o.lay.split ? o.lay.dance.h : 0;
@@ -118,6 +119,7 @@
         ctx.fillStyle = "#111013";
         ctx.fillRect(bx, by, bw, bh);
         nine(ctx, board.img, bx, by, bw, bh, Math.min(bw, bh) * 0.17);
+        qTop = by + Math.min(bw, bh) * 0.17 * 0.45; qL = Math.max(bx + 20, PX0 - 30); qR = Math.min(bx + bw - 20, PX0 + PW + 30);
       } else { // 세로: 획 칸을 감싸는 먹판 액자 (박자에 살짝 숨쉼)
         var k = 1 + 0.01 * bounce;
         ctx.translate(CX, CY);
@@ -132,6 +134,7 @@
         if (L.fx) L.fx.snapInk = "#3a2414";
       }
       guides(ctx);
+      if (S.queue) try { S.queue.draw(ctx, qTop, PY0 - 8, qL, qR); } catch (err) {}
       ctx.restore();
       if (S.hitfx) try { S.hitfx.under(ctx, bounce); } catch (err) { ctx.restore(); } // 금빛 획 · 러시 미리보기 · 박자 맥박 (stage_hitfx.js)
       drawRush(ctx);

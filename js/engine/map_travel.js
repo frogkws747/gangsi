@@ -44,6 +44,7 @@
     var a = job.swapped ? 1 - (job.t - OUT) / IN : job.t / OUT;
     if (job.swapped && job.t >= OUT + IN) { job = null; return; }
     ctx.save();
+    W = M.config.VIEW_W || W; H = M.config.VIEW_H || H;
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
     ctx.fillStyle = "#07060a";
     ctx.fillRect(0, 0, W, H);

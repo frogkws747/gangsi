@@ -7,6 +7,9 @@
   window.Moshan.config = {
     LOGICAL_WIDTH: 540,
     LOGICAL_HEIGHT: 960,
+    // 마을 화면 크기: 세로면 540×960, 가로면 화면 비율대로 넓어짐 (village_land.js 가 바꿈)
+    VIEW_W: 540,
+    VIEW_H: 960,
 
     // v9: 손맛 실험실 기본값(±80/±150/±230ms). 연습실에서 바꾸면 feel_bridge.js 가 덮어씀
     JUDGE_PERFECT_SEC: 0.08,

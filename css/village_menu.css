@@ -102,3 +102,7 @@
   background: linear-gradient(rgba(40, 32, 48, 0.95), rgba(20, 16, 26, 0.95)); color: #f1d9a0; font-size: 14px; font-weight: 800; text-align: left; text-decoration: none; cursor: pointer; box-sizing: border-box; }
 .vm-act small { font-weight: 400; font-size: 11px; color: #a99a7c; }
 .vm-act:active { transform: scale(0.98); }
+
+/* 마을 가로 화면 (js/engine/village_land.js) — 가운데 좁은 기둥 대신 화면 가득 */
+body.v-wide .app-shell { max-width: none; }
+body.v-wide .v-dialog { max-width: 720px; left: 50% !important; right: auto !important; transform: translateX(-50%); width: calc(100% - 24px); }

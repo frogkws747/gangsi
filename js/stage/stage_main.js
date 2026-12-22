@@ -642,7 +642,7 @@
         ctx.textAlign = "center";
         ctx.font = "700 18px sans-serif";
         ctx.fillStyle = "#fbf4e2";
-        ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land || lay.split ? 196 : 252);
+        if (!(S.queue && S.queue.shown)) ctx.fillText(L.STROKES[n.strokeId].label + " · " + n.beats + "박", 270, lay.land || lay.split ? 196 : 252); // 미리보기 줄이 있으면 거기 위에 (stage_queue.js)
       }
       if (drawing) {
         var w = L.clamp(22 - drawing.speed / 160, 10, 22);

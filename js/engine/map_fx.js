@@ -353,6 +353,7 @@
   function draw(ctx, dt) {
     var info = R.getInfo();
     if (!info.baseLoaded && !info.baseFail) return;
+    W = cfg.VIEW_W || W; H = cfg.VIEW_H || H; // 가로 화면 (village_land.js)
     t += dt;
     if (info.mapId && (!map || map.id !== info.mapId)) useMap(info.mapId);
     clock = (clock + dt) % CYCLE;

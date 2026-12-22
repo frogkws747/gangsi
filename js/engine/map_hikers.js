@@ -97,7 +97,7 @@
     ctx.font = "800 11px sans-serif";
     w = Math.max(w, ctx.measureText(name).width) + 20;
     var h = lines.length * lh + 30;
-    var bx = Math.max(6, Math.min(540 - w - 6, x - w / 2)), by = Math.max(6, y - h - 10);
+    var bx = Math.max(6, Math.min((window.Moshan.config.VIEW_W || 540) - w - 6, x - w / 2)), by = Math.max(6, y - h - 10);
     ctx.fillStyle = "rgba(255,250,238,0.96)";
     ctx.strokeStyle = "rgba(42,27,6,0.85)";
     ctx.lineWidth = 2;

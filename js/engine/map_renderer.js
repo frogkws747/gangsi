@@ -503,7 +503,7 @@
 
   // ── 프레임 업데이트 + 렌더 ──
   function render(ctx, dt) {
-    if (!map) return;
+    if (!map) return; W = cfg.VIEW_W || W; H = cfg.VIEW_H || H; // 가로 화면이면 넓어짐 (village_land.js)
     time += dt;
     repeatWait = Math.max(0, repeatWait - dt);
     if (toastTimer > 0 && (toastTimer -= dt) <= 0) hideToast();

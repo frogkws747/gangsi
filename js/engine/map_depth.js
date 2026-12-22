@@ -152,7 +152,9 @@
     rg.globalCompositeOperation = "source-over";
   }
 
+  function sync() { W = cfg.VIEW_W || W; H = cfg.VIEW_H || H; } // 가로 화면 (village_land.js)
   function drawSun(ctx, camX, camY, p, s) {
+    sync();
     var v = sunVec(p, s);
     var key = v.x.toFixed(1) + "," + v.y.toFixed(1);
     if (key !== lastKey) {
@@ -205,6 +207,7 @@
   })();
 
   function drawFog(ctx, camX, camY, t, s) {
+    sync();
     var a = 0.32 * s.night + 0.3 * s.dawn;
     if (a < 0.02) return;
     var fw = fogLayer.width, fh = fogLayer.height, k = fw / W;
@@ -248,6 +251,8 @@
   var maskData = null, focus = 0.5, lastMaskKey = "";
   function dofMask(camX, camY, px, py) {
     if (!ready) return null;
+    sync();
+    if (maskCv.width !== Math.ceil(W * SC) || maskCv.height !== Math.ceil(H * SC)) { maskCv = mk(Math.ceil(W * SC), Math.ceil(H * SC)); maskData = null; lastMaskKey = ""; }
     var want = px >= 0 ? lowAt(px, py) : lowAt(camX + W / 2, camY + H * 0.55);
     focus += (want - focus) * 0.08; // 천천히 초점 이동
     var key = Math.round(camX * SC) + "," + Math.round(camY * SC) + "," + focus.toFixed(3);
