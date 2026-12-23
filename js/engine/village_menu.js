@@ -39,7 +39,7 @@
   var wrap = document.createElement("div");
   wrap.className = "vm";
   wrap.innerHTML = '<div class="vm-dim"></div><aside class="vm-panel" aria-label="마을 메뉴">' +
-    '<header class="vm-top"><b>📜 이단 강시 사무소</b><button type="button" class="vm-x" aria-label="닫기">✕</button></header>' +
+    '<header class="vm-top"><b>이단 강시 사무소</b><button type="button" class="vm-x" aria-label="닫기">✕</button></header>' +
     '<div class="vm-list"></div></aside>';
   document.body.appendChild(wrap);
   var list = wrap.querySelector(".vm-list");
@@ -72,10 +72,54 @@
         el.querySelector(".vm-in").innerHTML = s.body();
         void el.offsetHeight;
         el.classList.add("open");
+        splash(el.querySelector(".vm-head"));
         window.setTimeout(function () { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 340);
       } else el.classList.remove("open");
     });
-    tick();
+    if (openId) swish(); else tick();
+  }
+  // 붉은 먹이 쓰윽 지나가며 튀는 방울 + 흘러내림 (붓 끝을 따라 시간차로)
+  function splash(head) {
+    if (!head) return;
+    head.querySelectorAll(".vm-drop,.vm-drip").forEach(function (d) { d.remove(); });
+    var w = head.clientWidth, h = head.clientHeight;
+    for (var i = 0; i < 16; i++) {
+      var f = Math.random(), d = document.createElement("s"), r = 2 + Math.random() * (f > 0.75 ? 7 : 4);
+      d.className = "vm-drop";
+      d.style.cssText = "left:" + (f * w * 0.95) + "px;top:" + (h * (0.25 + Math.random() * 0.5)) + "px;width:" + r + "px;height:" + r + "px;" +
+        "--dx:" + (8 + Math.random() * 26) + "px;--dy:" + ((Math.random() - 0.5) * h * 0.9) + "px;animation-delay:" + (f * 0.3).toFixed(3) + "s";
+      head.appendChild(d);
+    }
+    [0.2, 0.78].forEach(function (f, k) {
+      var d = document.createElement("s");
+      d.className = "vm-drip";
+      d.style.cssText = "left:" + (f * w + Math.random() * 20) + "px;top:" + (h * 0.78) + "px;--h:" + (10 + Math.random() * 16) + "px;animation-delay:" + (0.3 + k * 0.12) + "s";
+      head.appendChild(d);
+    });
+  }
+  // '스윽—' 붓 긋는 소리 (잡음을 거르면서 높낮이를 쓸어 올림, 파일 없이)
+  function swish() {
+    var a = M.engine.audio;
+    if (!a || a.isMuted()) return;
+    var ctx = a.getContext();
+    if (!ctx) return;
+    var t = ctx.currentTime + 0.005, len = 0.34, n = Math.floor(ctx.sampleRate * len);
+    var buf = ctx.createBuffer(1, n, ctx.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    var src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf;
+    bp.type = "bandpass";
+    bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(900, t);
+    bp.frequency.exponentialRampToValueAtTime(3800, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ctx.destination);
+    src.start(t);
+    src.stop(t + len + 0.02);
   }
   function open() {
     render();
@@ -150,7 +194,7 @@
     if (!a.length) return '<p class="vm-empty">아직 곡이 없어요</p>';
     return '<div class="vm-songs">' + a.map(function (x) {
       var s = x.s, face = s.owner ? "background-image:url(./assets/chars/" + esc(s.owner) + "_portrait.webp?v=1);" : "";
-      var rank = !x.open ? '<em class="lock">🔒</em>' : x.r ? '<em class="rk rank-' + esc(x.r.bestRank) + '">' + esc(x.r.bestRank) + (x.r.fullCombo ? "<small>FC</small>" : "") + "</em>" : '<em class="new">NEW</em>';
+      var rank = !x.open ? '<em class="lock"></em>' : x.r ? '<em class="rk rank-' + esc(x.r.bestRank) + '">' + esc(x.r.bestRank) + (x.r.fullCombo ? "<small>FC</small>" : "") + "</em>" : '<em class="new"></em>';
       return '<button type="button" class="vm-song' + (x.open ? "" : " locked") + '" data-act="song" data-id="' + esc(x.id) + '">' +
         '<span class="vm-lp" style="--lp:' + esc(s.lpColor || "#ffd457") + '"><span style="' + face + '"></span></span>' +
         "<span><b>" + esc(x.open ? s.title : "???") + "</b><small>" + (x.open ? (s.ownerName ? "🎵 " + esc(s.ownerName) + " · " : "") + esc(s.bpm) + " BPM" + (x.r ? " · " + esc(x.r.plays) + "회" : "") : "동료를 구하면 열려요") + "</small></span>" + rank + "</button>";

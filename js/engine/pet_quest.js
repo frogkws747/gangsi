@@ -14,7 +14,7 @@
  *   purify: 마지막 단계에 두면 대화 끝에 그 곡(정화의 부적)을 플레이하러 간다. 완주하고 돌아오면 after 대사 → 동료.
  *           완주 못 하고 돌아오면 다시 말 걸 때 retry 대사 → 다시 도전. (play.html ?from=pet 이 완주를 기록)
  *   album : 동료가 되면 함께 얻는 앨범 { title, song } — rewards.give("pet_" + id) 로 그 곡이 열린다(stage_records.js)
- * 진행 상황은 localStorage "gangsi.petQuest" 에 저장. 주소 ?petreset=1 은 처음부터, ?pet=nabi 는 바로 얻기(시험용).
+ * 진행 상황은 localStorage "gangsi.petQuest" 에 저장. 주소 ?petreset=1 은 처음부터, ?pet=nabi · ?pet=all 은 바로 얻기(테스트 서버에서만).
  * 미미는 처음부터 함께하는 펫이라 여기 없다(mimi_pet.js 가 owned() 목록 앞에 붙인다).
  * map_travel.js 뒤에 불러온다.
  */
@@ -157,7 +157,7 @@
       localStorage.removeItem("gangsi_pet_purify");
     }
     var q = /[?&]pet=(\w+)/.exec(location.search);
-    if (q) PETS.forEach(function (p) { if (p.id === q[1]) st[p.id] = p.steps.length; });
+    if (q && window.GANGSI_TEST) PETS.forEach(function (p) { if (p.id === q[1] || q[1] === "all") st[p.id] = p.steps.length; }); // ?pet=all 은 시험용 전부
   } catch (e) {}
   // 동료가 된 펫의 앨범 보상 주기(예전에 깬 저장도 챙김)
   function giveAlbum(p) {

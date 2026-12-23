@@ -97,11 +97,17 @@
       try { window.localStorage.setItem(RKEY, JSON.stringify(got)); } catch (err) {}
       return true;
     },
-    // 이 곡이 열렸나: 곡에 needReward 가 있으면 그 보상(동료)을 얻어야 열림. 주소 ?allsongs=1 이면 시험용 전곡
+    // 이 곡이 열렸나: 곡에 needReward 가 있으면 그 보상(동료)을 얻어야 열림.
+    // 테스트 서버(js/test_mode.js)에서만 전곡 열림 · ?pet=all 이면 동료 전부 (본섭에는 없음)
+    allSongs: function () {
+      if (!window.GANGSI_TEST) return false;
+      if (/[?&]pet=all\b/.test(window.location.search)) ["yuna", "pet_nabi", "pet_riri"].forEach(function (id) { if (!L.rewards.has(id)) L.rewards.give(id); });
+      return true;
+    },
     songOpen: function (songId) {
       var s = L.stage && L.stage.SONGS && L.stage.SONGS[songId];
       if (!s || !s.needReward) return true;
-      if (/[?&]allsongs=1\b/.test(window.location.search)) return true;
+      if (L.rewards.allSongs()) return true;
       return L.rewards.has(s.needReward);
     },
     albumCleared: function (albumId) {

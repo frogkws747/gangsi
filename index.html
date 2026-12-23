@@ -10,11 +10,12 @@
   <link rel="stylesheet" href="./css/menu_land.css?v=1" />
   <link rel="stylesheet" href="./css/menu_ink.css?v=2" />
   <link rel="stylesheet" href="./css/village_ink.css?v=2" />
-  <link rel="stylesheet" href="./css/village_menu.css?v=2" />
+  <link rel="stylesheet" href="./css/village_menu.css?v=8" />
+  <script src="./js/test_mode.js?v=1"></script>
   <script>
     // 새 버전 확인: version.txt(캐시 안 씀)와 다르면 ?v=새버전 으로 한 번 새로고침 (폰 브라우저가 옛 화면을 붙잡는 문제)
     (function () {
-      var BUILD = "2026-12-23d";
+      var BUILD = "2026-12-23e";
       try {
         fetch("./version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
           v = (v || "").trim();
@@ -213,7 +214,7 @@
   <script src="./js/engine/map_fx.js?v=5" defer></script>
   <script src="./js/engine/map_travel.js?v=2" defer></script>
   <script src="./js/engine/map_time.js?v=1" defer></script>
-  <script src="./js/engine/pet_quest.js?v=11" defer></script>
+  <script src="./js/engine/pet_quest.js?v=13" defer></script>
   <script src="./js/engine/map_hikers.js?v=5" defer></script>
   <script src="./js/engine/map_spirits.js?v=6" defer></script>
   <!-- v8: 손맛 실험실 모듈 공유(판정·연출·효과음) + 본 게임 연결 다리 -->
@@ -233,12 +234,12 @@
   <script src="./js/stage/stage_song_riri.js?v=2" defer></script>
   <script src="./js/stage/stage_beats.js?v=8" defer></script>
   <script src="./js/stage/stage_hangul.js?v=2" defer></script>
-  <script src="./js/stage/stage_records.js?v=7" defer></script>
+  <script src="./js/stage/stage_records.js?v=9" defer></script>
   <script src="./js/engine/song_select.js?v=9" defer></script>
   <script src="./js/engine/menu_bridge.js?v=9" defer></script>
   <script src="./js/engine/cover_screen.js?v=2" defer></script>
   <script src="./js/data/hero.js?v=1" defer></script>
   <script src="./js/engine/village_land.js?v=1" defer></script>
-  <script src="./js/engine/village_menu.js?v=2" defer></script>
+  <script src="./js/engine/village_menu.js?v=5" defer></script>
 </body>
 </html>
