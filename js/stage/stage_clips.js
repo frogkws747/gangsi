@@ -74,7 +74,8 @@
         v.playsInline = true;
         v.setAttribute("playsinline", "");
         v.preload = "auto";
-        if (c.fit === "contain") v.classList.add("contain");
+        if (c.fit === "contain" || c.fit === "area") v.classList.add("contain"); // contain = 화면 전체, area = 춤 칸 안에서만
+        if (c.fit === "area") v.classList.add("area");
         v.addEventListener("error", function () { if (v.src) c.failed = true; });
         layer.appendChild(v);
         els[id] = v;

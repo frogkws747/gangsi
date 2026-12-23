@@ -29,7 +29,7 @@
     clips: {
       // 장면마다 멈춤: 옥상 앨범 → 컵라면 → 편의점 알바 → 연습실 → 지쳐 쉬는 모습 → 꿈의 무대(끝까지)
       story: {
-        src: P + "story.mp4?v=1", fit: "contain", once: true,
+        src: P + "story.mp4?v=1", fit: "area", once: true, // 춤 칸 안에서만 (먹판은 가리지 않음)
         holds: [
           { at: 0.6, dur: 1.3, zoom: 1.25, fx: 0.3, fy: 0.42 },
           { at: 1.8, dur: 1.5, zoom: 1.35, fx: 0.56, fy: 0.4 },
