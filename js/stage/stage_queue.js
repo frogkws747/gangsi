@@ -1,6 +1,6 @@
 /**
  * 다음 획 미리보기 (테트리스 "NEXT"처럼) — 획을 긋는 동안 앞으로 나올 획을 미리 본다
- * - 먹판 위쪽 빈 곳(획 칸 위)에 다음 획 5개를 순서대로 작은 칸으로 보여 줌. 맨 앞 칸 = 바로 다음 획 (밝게)
+ * - 먹판 위쪽 빈 곳(획 칸 위)에 5칸: 맨 앞 칸 = 지금 판에 나온 획(밝게, '지금'), 그 뒤 4칸 = 앞으로 나올 획 순서대로
  * - 칸마다: 획 모양(시작점 ● → 끝 화살표) + 박자 수. 짧은 단획(러시)은 판 어디에 나오는지도 그대로
  * - 획을 하나 끝내면(맞히든 놓치든) 칸들이 왼쪽으로 한 칸 밀려남
  * - 춤 구간(쉬는 구간) 너머의 획은 안 보여 줌 — 그 구간이 끝나야 다음 줄이 나옴
@@ -62,7 +62,7 @@
     var notes = ch.notes, cur = -1;
     for (var i = 0; i < notes.length; i++) if (notes[i].state !== "hit" && notes[i].state !== "miss") { cur = i; break; }
     if (cur < 0) return null;
-    var sec = notes[cur].section, out = [];
+    var sec = notes[cur].section, out = [notes[cur]]; // 맨 앞 = 지금 획 (판에 보이는 것과 같게)
     for (var j = cur + 1; j < notes.length && out.length < N; j++) {
       if (notes[j].section !== sec) break;
       out.push(notes[j]);
@@ -103,13 +103,14 @@
       ctx.textBaseline = "bottom";
       ctx.font = "900 13px sans-serif";
       ctx.fillStyle = GUIDE + "0.85)";
-      ctx.fillText("NEXT ▶", x0, y0 - 4);
+      ctx.fillText("지금", x0 + cell / 2 - 14, y0 - 4);
+      ctx.fillText("NEXT ▶", x0 + cell + gap, y0 - 4);
       var cs = L.STROKES[q.cur.strokeId]; // 지금 그을 획 이름 (원래 stage_main.js 가 쓰던 글씨)
       if (cs) {
         ctx.textAlign = "center";
         ctx.font = "800 16px sans-serif";
         ctx.fillStyle = dark ? "#3a2414" : "#fbf4e2";
-        ctx.fillText("지금: " + cs.label + (beatText(q.cur).indexOf("박") > 0 ? " · " + beatText(q.cur) : ""), CX + 20, y0 - 3);
+        ctx.fillText(cs.label + (beatText(q.cur).indexOf("박") > 0 ? " · " + beatText(q.cur) : ""), CX + 40, y0 - 3);
       }
       for (var i = 0; i < q.list.length; i++) {
         var n = q.list[i], st = L.STROKES[n.strokeId];
