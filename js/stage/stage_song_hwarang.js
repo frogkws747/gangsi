@@ -26,7 +26,7 @@
   S.SONGS.hwarang_siren = {
     id: "hwarang_siren",
     title: "도심의 사이렌",
-    artist: "강시 화랑의 곡 · 이단 강시 사무소 OST",
+    artist: "이단이 읽은 화랑의 마음 · 이단 강시 사무소 OST",
     owner: "hwarang",
     ownerName: "화랑",
     cover: "./assets/stage/hwarang_title.webp?v=1",

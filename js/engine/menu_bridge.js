@@ -87,7 +87,7 @@
         '<span class="lp-disc"><span class="lp-label' + (face ? " face" : "") + '" style="background-color:' + esc(r.lpColor) + face + '"></span></span>' +
         '<span class="lp-info">' +
         '<b class="lp-title">' + esc(r.title) + "</b>" +
-        '<span class="lp-meta">' + (s.ownerName ? "🎵 " + esc(s.ownerName) + "의 곡 · " : "") + esc(r.bpm) + " BPM" +
+        '<span class="lp-meta">' + (s.ownerName ? "🎵 " + esc(s.ownerName) + "의 마음 · " : "") + esc(r.bpm) + " BPM" +
         (r.fresh ? "" : " · " + esc(r.plays) + "회") + "</span>" +
         "</span>" +
         (r.fresh ? '<span class="lp-rank lp-new">NEW</span>'

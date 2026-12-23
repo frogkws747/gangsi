@@ -67,7 +67,7 @@
   // 라이벌 백도사: front back left right slash(목검) cast(부적) portrait full
   M.engine.baekSprites = makeSet("baek_", ["front", "back", "left", "right", "slash", "cast", "portrait", "full"]);
   // 모산리 주민 9명: front back left right action(가까이 가면 하는 동작) portrait full
-  ["park", "minwoo", "jisoo", "han", "kang", "soonja", "chulsoo", "harin", "taeho", "nabi"].forEach(function (id) {
+  ["park", "minwoo", "jisoo", "han", "kang", "soonja", "chulsoo", "harin", "taeho", "nabi", "riri"].forEach(function (id) {
     var key = "res_" + id;
     M.engine[key] = makeSet(id + "_", ["front", "back", "left", "right", "action", "portrait"]);
     SETS[id] = key;

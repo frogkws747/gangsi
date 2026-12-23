@@ -258,7 +258,7 @@
       '<div class="ss-card">' +
       '<p class="ss-no">TRACK ' + (i + 1) + " / " + songs.length + (r ? "" : ' <span class="ss-new">NEW</span>') + "</p>" +
       '<h2 class="ss-title">' + esc(s.title) + "</h2>" +
-      '<p class="ss-owner">' + (s.ownerName ? "🎵 " + esc(s.ownerName) + "의 곡" : esc(s.artist || "")) + "</p>" +
+      '<p class="ss-owner">' + (s.ownerName ? "🎵 " + esc(s.ownerName) + "의 마음" : esc(s.artist || "")) + "</p>" +
       '<div class="ss-stats">' +
       "<span><small>BPM</small>" + esc(s.bpm) + "</span>" +
       "<span><small>길이</small>" + mmss(s.endSec) + "</span>" +

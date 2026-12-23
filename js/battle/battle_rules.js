@@ -26,6 +26,7 @@
     { id: "ga", title: "Gravity Anchor", genre: "락", song: "gravity_anchor" },
     { id: "nabi_sunday", title: "Sunday Morning Light", genre: "잔잔한 곡 · 나비", song: "nabi_sunday" },
     { id: "hwarang_siren", title: "도심의 사이렌", genre: "액션 힙합 · 화랑", song: "hwarang_siren" },
+    { id: "riri_picture", title: "가질 수 없는 그림", genre: "그래피티 록 · 리리", song: "riri_picture", locked: true, needReward: "pet_riri" },
     { id: "yuna_top", title: "꼭대기까지", genre: "아이돌 · 유나", song: "yuna_top", locked: true, needReward: "yuna" }, // 유나를 얻으면 열림 (battle_main.js)
     { id: "mimi_song", title: "미미의 자장가", genre: "자장가", locked: true },
     { id: "wisp_song", title: "도깨비불 메탈", genre: "헤비메탈", locked: true },
@@ -45,7 +46,7 @@
     hwarang: { name: "화랑", tag: "꼬마 검객", atk: 5, theme: "hwarang_siren", kind: "sprite", spr: "hwarang", icon: "./assets/chars/hwarang_portrait.webp?v=1" },
     dal: { name: "달", tag: "달토끼", atk: 3, theme: "nabi_sunday", kind: "sprite", spr: "dal", icon: "./assets/chars/dal_portrait.webp?v=1", heal: 1 },
     gong: { name: "공", tag: "징 치는 아이", atk: 4, theme: "wisp_song", kind: "sprite", spr: "gong", icon: "./assets/chars/gong_portrait.webp?v=1" },
-    riri: { name: "리리", tag: "그래피티", atk: 4, theme: "hwarang_siren", kind: "sprite", spr: "riri", icon: "./assets/chars/riri_portrait.webp?v=1" },
+    riri: { name: "리리", tag: "그래피티", atk: 4, theme: "riri_picture", kind: "sprite", spr: "riri", icon: "./assets/chars/riri_portrait.webp?v=2" }, // 리리 퀘스트 보상
     bong: { name: "봉", tag: "비트박서", atk: 4, theme: "ga", kind: "sprite", spr: "bong", icon: "./assets/chars/bong_portrait.webp?v=1" },
     sora: { name: "소라", tag: "스케이터", atk: 4, theme: "hwarang_siren", kind: "sprite", spr: "sora", icon: "./assets/chars/sora_portrait.webp?v=1" },
     pangpang: { name: "팡팡", tag: "비보이", atk: 4, theme: "ga", kind: "sprite", spr: "pangpang", icon: "./assets/chars/pangpang_portrait.webp?v=1" },

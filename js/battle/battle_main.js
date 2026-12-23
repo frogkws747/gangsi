@@ -36,6 +36,7 @@
   var ROSTER = ["mimi"];
   if (G) ROSTER = ROSTER.concat(G.LOWER.map(function (l) { return "lw_" + l.id; }), G.won());
   if (L.rewards && L.rewards.has("yuna")) ROSTER.splice(1, 0, "yuna"); // 「꼭대기까지」 클리어 보상
+  if (L.rewards && L.rewards.has("pet_riri")) ROSTER.splice(1, 0, "riri"); // 리리 퀘스트(정화의 부적) 보상
   B.TRACKS.forEach(function (tr) { if (tr.needReward && L.rewards && L.rewards.has(tr.needReward)) tr.locked = false; });
   ROSTER = ROSTER.filter(function (id) { return B.UNITS[id]; });
   var SP = B.spirit; // 이번 상대 원귀 (마을 라이벌전이면 없음)
@@ -108,7 +109,7 @@
     var fans = MY_POOL.filter(function (u) { return B.UNITS[u].theme === main.id; });
     $("synergy-note").textContent = fans.length
       ? "✨ 음악 시너지 " + fans.length + "명 · 공격 +" + Math.min(2, fans.length) * 20 + "%"
-      : "음악이 파티 동료의 곡이면 시너지가 생겨요";
+      : "음악이 파티 동료의 마음에서 나온 곡이면 시너지가 생겨요";
   }
   B.lobbyRender = render;
   $("main-pick").addEventListener("click", function (e) {

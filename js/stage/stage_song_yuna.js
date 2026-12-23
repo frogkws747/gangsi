@@ -18,7 +18,7 @@
   S.SONGS.yuna_top = {
     id: "yuna_top",
     title: "꼭대기까지",
-    artist: "아이돌 강시 유나의 곡 · 이단 강시 사무소 OST",
+    artist: "이단이 읽은 유나의 마음 · 이단 강시 사무소 OST",
     owner: "yuna",
     ownerName: "유나",
     cover: P + "logo.webp?v=1",

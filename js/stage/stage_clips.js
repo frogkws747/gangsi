@@ -6,6 +6,7 @@
  * - 영상이 늦거나 실패해도 게임은 멈추지 않음(글씨 배너만 표시)
  * - 컷신 멈춤(holds): 장면마다 중요한 순간에 영상을 멈추고 → '찰칵' 번쩍 → 그 자리(얼굴 등)로 천천히 확대 → 다음 장면으로
  *   holds: [{ at: 영상 초, dur: 멈춰 있는 초(마지막은 비우면 구간 끝까지), zoom: 확대 배율, fx, fy: 확대 중심(0~1) }]
+ * - sync: true 면 영상 시각을 곡 시간에 딱 맞춤(박자에 맞춰 컷을 나눈 뮤직비디오용, 리리 곡)
  */
 (function () {
   var L = window.GangsiLab;
@@ -193,6 +194,11 @@
           }
         }
         if (v && meta.holds && f.rolled && !f.paused && t >= s.t0) stepHolds(v, meta, s, t);
+        // sync: 박자에 맞춰 만든 뮤직비디오 — 곡 시간에 딱 붙여 둔다(미리 0.5초 먼저 튼 만큼 되돌리고, 밀리면 다시 맞춤)
+        if (v && meta.sync && f.rolled && !f.paused && t >= s.t0 && !v.paused) {
+          var tg = t - s.t0 + s.startAt;
+          if (tg < (v.duration || 99) - 0.1 && Math.abs(v.currentTime - tg) > 0.12) try { v.currentTime = tg; } catch (e) {}
+        }
         if (f.shown && !f.hidden && t >= s.t1 - 0.45) {
           f.hidden = true;
           S.clips.hideAll();
