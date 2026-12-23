@@ -4,6 +4,8 @@
  * - 구간 0.5초 전 투명 상태로 미리 재생 → 시작에 페이드 인 → 끝 0.45초 전 페이드 아웃
  * - 클립 소리(기럭 도사 외침)는 게임 시작 때 오디오 시계에 예약, 그동안 곡 볼륨을 줄임(덕킹)
  * - 영상이 늦거나 실패해도 게임은 멈추지 않음(글씨 배너만 표시)
+ * - 컷신 멈춤(holds): 장면마다 중요한 순간에 영상을 멈추고 → '찰칵' 번쩍 → 그 자리(얼굴 등)로 천천히 확대 → 다음 장면으로
+ *   holds: [{ at: 영상 초, dur: 멈춰 있는 초(마지막은 비우면 구간 끝까지), zoom: 확대 배율, fx, fy: 확대 중심(0~1) }]
  */
 (function () {
   var L = window.GangsiLab;
@@ -19,6 +21,44 @@
       var p = actx.decodeAudioData(data.slice(0), function (b) { resolve(b); }, function (e) { reject(e || new Error("decode")); });
       if (p && p.then) p.then(resolve, reject);
     });
+  }
+
+  // 구간 안 시간 tau → { vt: 영상 시각, h: 지금 멈춘 장면(없으면 null), p: 멈춤 진행 0~1 }
+  function holdAt(holds, tau, len) {
+    var shift = 0;
+    for (var i = 0; i < holds.length; i++) {
+      var h = holds[i], start = h.at + shift;
+      if (tau < start) return { vt: tau - shift, h: null, p: 0 };
+      var d = h.dur || Math.max(0.5, len - start);
+      if (tau < start + d) return { vt: h.at, h: h, p: (tau - start) / d, e: tau - start };
+      shift += d;
+    }
+    return { vt: tau - shift, h: null, p: 0 };
+  }
+  // 확대 중심: 영상이 화면에 '다 보이게(contain)' 들어가 있으면 위아래·좌우 빈 띠를 빼고 계산
+  function origin(v, h) {
+    var ew = v.clientWidth || 1, eh = v.clientHeight || 1, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+    var k = v.classList.contains("contain") ? Math.min(ew / vw, eh / vh) : Math.max(ew / vw, eh / vh);
+    var cw = vw * k, ch = vh * k;
+    return (50 + (h.fx - 0.5) * cw / ew * 100).toFixed(1) + "% " + (50 + (h.fy - 0.5) * ch / eh * 100).toFixed(1) + "%";
+  }
+  function stepHolds(v, meta, s, t) {
+    var r = holdAt(meta.holds, Math.max(0, t - s.t0 + s.startAt), s.t1 - s.t0 + s.startAt);
+    if (r.h) {
+      if (!v.paused) try { v.pause(); } catch (e) {}
+      if (Math.abs(v.currentTime - r.vt) > 0.04) try { v.currentTime = r.vt; } catch (e) {}
+      var p = r.p, ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // 천천히 → 빨라졌다 → 천천히
+      var z = 1 + ((r.h.zoom || 1.3) - 1) * ease;
+      var drift = Math.sin(p * Math.PI) * 0.6; // 살짝 흔들리듯 움직여 사진이 아니라 영상처럼
+      v.style.transformOrigin = origin(v, r.h);
+      v.style.transform = "scale(" + z.toFixed(4) + ") translate(" + drift.toFixed(2) + "%," + (-drift * 0.5).toFixed(2) + "%)";
+      var flash = Math.max(0, 1 - r.e / 0.18); // 멈추는 순간 '찰칵' 번쩍
+      v.style.filter = flash > 0 ? "brightness(" + (1 + 0.9 * flash).toFixed(3) + ")" : "";
+    } else {
+      if (v.style.transform) { v.style.transform = ""; v.style.filter = ""; } // 다음 장면으로 넘어가는 컷에 맞춰 원래 크기로
+      if (Math.abs(v.currentTime - r.vt) > 0.3) try { v.currentTime = r.vt; } catch (e) {}
+      if (v.paused && !meta.failed) try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    }
   }
 
   S.clips = {
@@ -134,7 +174,7 @@
           f.rolled = true;
           if (v) {
             try {
-              v.loop = !meta.once && s.t1 - s.t0 > (v.duration || 10) - s.startAt - 0.3; // once: 끝나면 마지막 장면에서 멈춤
+              v.loop = !meta.once && !meta.holds && s.t1 - s.t0 > (v.duration || 10) - s.startAt - 0.3; // once: 끝나면 마지막 장면에서 멈춤
               v.currentTime = s.startAt;
               var p = v.play();
               if (p && p.catch) p.catch(function () { meta.failed = true; });
@@ -147,10 +187,11 @@
           f.shown = true;
           if (v && !meta.failed) v.classList.add("show");
           if (label) {
-            label.textContent = (s.clip === "gireok" ? "📜 " : "🕺 ") + s.name;
+            label.textContent = (s.clip === "gireok" ? "📜 " : meta && meta.holds ? "🎞️ " : "🕺 ") + s.name;
             label.classList.add("show");
           }
         }
+        if (v && meta.holds && f.rolled && !f.paused && t >= s.t0) stepHolds(v, meta, s, t);
         if (f.shown && !f.hidden && t >= s.t1 - 0.45) {
           f.hidden = true;
           S.clips.hideAll();

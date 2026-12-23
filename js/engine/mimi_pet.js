@@ -29,6 +29,12 @@
     var list = [{ id: "mimi", sprite: skin(), name: "미미", h: 70 }];
     var Q = M.engine.petQuest;
     if (Q) list = list.concat(Q.owned());
+    // 아이돌 강시 유나: 「꼭대기까지」 클리어 보상 (stage_records.js 의 album_yuna)
+    var LR = window.GangsiLab && window.GangsiLab.rewards;
+    if (LR && LR.has("yuna") && M.engine.addSpriteSet) {
+      M.engine.addSpriteSet("yuna", "yuna_", ["front", "back", "left", "right", "action"]);
+      list.push({ id: "yuna", sprite: "yuna", name: "유나", h: 84 });
+    }
     // 배틀에서 정화한 원귀(대장·하급): 가장 최근 2마리가 펫으로 따라온다 (js/data/spirits.js)
     var G = window.GangsiSpirits;
     if (G && M.engine.addSpriteSet) G.pets().forEach(function (p) {

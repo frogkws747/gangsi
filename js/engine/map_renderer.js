@@ -266,43 +266,7 @@
   }
 
   // ── BFS 경로 탐색 (막힌 칸을 탭하면 3×3 안의 걸을 수 있는 칸을 목적지로) ──
-  function findPath(sc, sr, gc, gr) {
-    if (sc === gc && sr === gr) return null;
-    var cols = map.cols;
-    var goals = Object.create(null);
-    if (walkable(gc, gr)) {
-      goals[gr * cols + gc] = true;   // 탭한 칸이 걸을 수 있으면 그 칸이 목적지
-    } else {
-      for (var dr = -1; dr <= 1; dr++) {  // 막힌 칸이면 3×3 안의 걸을 수 있는 칸으로
-        for (var dc = -1; dc <= 1; dc++) if (walkable(gc + dc, gr + dr)) goals[(gr + dr) * cols + gc + dc] = true;
-      }
-    }
-    var start = sr * cols + sc;
-    var prev = Object.create(null);
-    prev[start] = -1;
-    var queue = [start];
-    var DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-    while (queue.length) {
-      var cur = queue.shift();
-      if (cur !== start && goals[cur]) {
-        var path = [];
-        for (var node = cur; node !== start && node !== undefined; node = prev[node]) {
-          path.push({ col: node % cols, row: Math.floor(node / cols) });
-        }
-        return path.reverse();
-      }
-      var cc = cur % cols, cr = Math.floor(cur / cols);
-      for (var i = 0; i < 4; i++) {
-        var nc = cc + DIRS[i][0], nr = cr + DIRS[i][1];
-        if (!walkable(nc, nr)) continue;
-        var key = nr * cols + nc;
-        if (key in prev) continue;
-        prev[key] = cur;
-        queue.push(key);
-      }
-    }
-    return null;
-  }
+  function findPath(sc, sr, gc, gr) { return window.Moshan.engine.mapPath(map.cols, walkable, sc, sr, gc, gr); } // map_path.js
   function updateCamera(dt) {
     var k = Math.min(1, dt * 9);
     cam.x += (clamp(player.px - W / 2, 0, Math.max(0, map.width - W)) - cam.x) * k;

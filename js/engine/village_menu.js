@@ -207,6 +207,7 @@
       var got = L.rewards.has("mimi"), info = L.REWARD_INFO.mimi;
       a.push({ name: got ? info.name : "???", img: info.img, on: got, note: got ? "졸졸 따라다녀요" : "첫 앨범 곡을 모두 C 이상으로" });
     }
+    if (L && L.rewards && L.rewards.has("yuna")) a.push({ name: "유나", img: "./assets/chars/yuna_portrait.webp?v=1", on: true, note: "아이돌 강시 · 배틀 동료" });
     if (G) G.pets().forEach(function (p) {
       var low = p.key.indexOf("lw_") === 0, id = p.key.slice(3);
       a.push({ name: p.name, img: low ? G.lowImg(id, "portrait") : G.img(id, "portrait"), on: true, note: "마을에서 함께해요" });

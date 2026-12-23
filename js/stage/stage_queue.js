@@ -70,6 +70,12 @@
     return { cur: notes[cur], list: out };
   }
 
+  // 박자 글씨: 톡·톡·쓱 모드(stage_tap.js)의 톡 · 쓱 노트는 박자 대신 "톡" · "쓱"
+  function beatText(n) {
+    var k = S.tapMode && S.tap ? S.tap.kindOf(n) : "long";
+    return k === "tap" ? "톡" : k === "flick" ? "쓱" : n.beats + "박";
+  }
+
   S.queue = {
     // top · bottom = 쓸 수 있는 세로 띠 (부적판 좌표). left · right = 가로 범위
     shown: false, // 이번 프레임에 그렸으면 stage_main.js 가 "획 이름 · N박" 글씨를 따로 안 씀
@@ -103,7 +109,7 @@
         ctx.textAlign = "center";
         ctx.font = "800 16px sans-serif";
         ctx.fillStyle = dark ? "#3a2414" : "#fbf4e2";
-        ctx.fillText("지금: " + cs.label + " · " + q.cur.beats + "박", CX + 20, y0 - 3);
+        ctx.fillText("지금: " + cs.label + (beatText(q.cur).indexOf("박") > 0 ? " · " + beatText(q.cur) : ""), CX + 20, y0 - 3);
       }
       for (var i = 0; i < q.list.length; i++) {
         var n = q.list[i], st = L.STROKES[n.strokeId];
@@ -130,7 +136,7 @@
         ctx.textBaseline = "bottom";
         ctx.font = "800 11px sans-serif";
         ctx.fillStyle = dark ? "#3a2414" : "#fbf4e2";
-        ctx.fillText(n.beats + "박", x + cell - 5, y0 + cell - 3);
+        ctx.fillText(beatText(n), x + cell - 5, y0 + cell - 3);
       }
       ctx.restore();
     }

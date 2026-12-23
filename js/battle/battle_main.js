@@ -35,6 +35,8 @@
   var G = window.GangsiSpirits;
   var ROSTER = ["mimi"];
   if (G) ROSTER = ROSTER.concat(G.LOWER.map(function (l) { return "lw_" + l.id; }), G.won());
+  if (L.rewards && L.rewards.has("yuna")) ROSTER.splice(1, 0, "yuna"); // 「꼭대기까지」 클리어 보상
+  B.TRACKS.forEach(function (tr) { if (tr.needReward && L.rewards && L.rewards.has(tr.needReward)) tr.locked = false; });
   ROSTER = ROSTER.filter(function (id) { return B.UNITS[id]; });
   var SP = B.spirit; // 이번 상대 원귀 (마을 라이벌전이면 없음)
   var PARTY_SIZE = 4;

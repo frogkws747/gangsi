@@ -63,10 +63,13 @@
   L.albums = [
     { id: "album1", title: "첫 앨범", songs: ["gravity_anchor"], reward: "mimi", goldReward: "mimi_gold" },
     // 펫 퀘스트로 동료가 생기면 그 동료의 앨범이 열린다 (pet_quest.js 가 rewards.give("pet_나비") 를 부름)
-    { id: "album_nabi", title: "나비의 앨범", songs: ["nabi_sunday"], needReward: "pet_nabi" }
+    { id: "album_nabi", title: "나비의 앨범", songs: ["nabi_sunday"], needReward: "pet_nabi" },
+    // 유나의 곡 「꼭대기까지」를 C 이상으로 깨면 유나가 동료(배틀) + 펫(마을)
+    { id: "album_yuna", title: "유나의 앨범", songs: ["yuna_top"], reward: "yuna" }
   ];
   L.REWARD_INFO = {
     mimi: { title: "🎁 첫 앨범 클리어!", name: "아기 강시 미미", desc: "마을에서 펫처럼 졸졸 따라다녀요", img: "./assets/chars/mimi_portrait.webp?v=1" },
+    yuna: { title: "🎤 유나가 함께해요!", name: "아이돌 강시 유나", desc: "부적 대전 동료 + 마을에서 졸졸 따라다녀요", img: "./assets/chars/yuna_portrait.webp?v=1" },
     pet_nabi: { title: "💿 새 앨범 획득!", name: "나비의 앨범", desc: "나비의 곡이 곡 고르기에 열렸어요", img: "./assets/chars/nabi_portrait.webp?v=1" },
     mimi_gold: { title: "🏆 S랭크 달성!", name: "미미 황금 옷", desc: "미미가 반짝이는 황금 옷으로 갈아입어요 (마을 · 배틀)", img: "./assets/chars/mimi_gold_portrait.webp?v=1" }
   };

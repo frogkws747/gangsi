@@ -18,6 +18,18 @@
   S.tapMode = feel === "tap" || (feel !== "old" && q.get("from") === "village");
 
   var T = (S.tap = {
+    // 쓱을 긋는 중인 손가락 선 (stage_main.js 가 부름)
+    drawFlick: function (ctx, f, ink) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(f.x0, f.y0);
+      ctx.lineTo(f.x, f.y);
+      ctx.stroke();
+      ctx.restore();
+    },
     FLICK_PX: 26, // 정방향으로 이만큼 지나가면 바로 판정
     FLICK_HALF_RAD: (55 * Math.PI) / 180,
     WRONG_PX: 60, // 다른 방향으로 이만큼 가면 MISS
