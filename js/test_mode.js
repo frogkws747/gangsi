@@ -11,6 +11,7 @@
   window.GANGSI_TEST = TEST;
   if (!TEST || !/^\/gangsi-[\w-]+\//.test(window.location.pathname)) return;
   try {
+    window.GANGSI_STORE_PREFIX = "test:"; // 기록 내보내기(save_backup.js)가 쓰는 이름 앞머리
     var P = window.Storage.prototype, get = P.getItem, set = P.setItem, rem = P.removeItem, PRE = "test:";
     P.getItem = function (k) { return get.call(this, PRE + k); };
     P.setItem = function (k, v) { return set.call(this, PRE + k, v); };
